@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html data-tg-bg-light="#0d3a2d" data-tg-bg-dark="#0d3a2d" data-tg-header="#0a2f24" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="../tg.js"></script>
+<title>PC and Laptop Anatomy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, hands-on and curious
+   IDEA the page is a printed circuit board: green solder mask, white silkscreen, gold pads, part designators
+   PICTURE a live cutaway of a tower and a gaming laptop: click parts, trace the buses, follow one game launch
+   COLOUR PCB green ground, silkscreen white ink, ENIG gold accent, copper for power, cool cyan only for data
+   TYPE Chakra Petch for names, IBM Plex Sans for text, Plex Mono for silkscreen designators
+   LAYOUT title strip + mode tabs; scene left with sticky part panel right; stacked on phones */
+:root{color-scheme:dark;--bg:#0d3a2d;--bg2:#0a2f24;--plate:#08261d;--card:#0b3427;--ink:#eef4ee;--mute:#a9c6b8;--gold:#e8bd5f;--cu:#e08a4a;--data:#5fe0ff;--line:rgba(238,244,238,.16);--line2:rgba(232,189,95,.45)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;color:var(--ink);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='none' stroke='%2312503d' stroke-width='3'%3E%3Cpath d='M0 40H70L100 70H240'/%3E%3Cpath d='M0 170H40L70 140H160L190 170H240'/%3E%3Cpath d='M130 0V30L150 50V120'/%3E%3C/g%3E%3Cg fill='%23104a38'%3E%3Ccircle cx='100' cy='70' r='6'/%3E%3Ccircle cx='150' cy='120' r='6'/%3E%3Ccircle cx='40' cy='170' r='6'/%3E%3C/g%3E%3C/svg%3E")}
+h1,h2,h3{font-family:"Chakra Petch",sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.05;margin:0}
+a{color:var(--gold)}
+.band{padding:clamp(22px,3.4vw,48px) max(4vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.top h1{font-size:clamp(32px,4.4vw,52px);text-wrap:balance;max-width:24ch}
+.top p{margin:8px 0 0;color:var(--mute);max-width:58ch}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line2);border-radius:12px;padding:4px;gap:4px}
+.seg button,.btn{font:600 15px "IBM Plex Sans",sans-serif;color:var(--ink);background:transparent;border:0;border-radius:9px;padding:10px 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1d1606}
+.btn{border:1px solid var(--line2);background:var(--bg2)}
+.btn:hover,.seg button:hover{outline:1px solid var(--gold)}
+.btn[aria-pressed=true]{background:#123f50;border-color:var(--data);color:#dff8ff}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.scene{background:#06211a;border:1px solid var(--line2);border-radius:16px;overflow:hidden;position:relative}
+.scene svg{display:block;width:100%;height:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--bg2)}
+.k{cursor:pointer}
+.k:hover .hl,.k.sel .hl{stroke:var(--gold);stroke-width:3;opacity:1}
+.hl{fill:none;stroke:transparent;opacity:0;transition:opacity .15s}
+.scene.dim .k:not(.sel):not(.on){opacity:.32}
+.k.on .hl{stroke:var(--data);stroke-width:3;opacity:1}
+.tag{font:500 13px "IBM Plex Mono",monospace;fill:#f4f4ea;paint-order:stroke;stroke:#06211a;stroke-width:4px;pointer-events:none}
+.bus{display:none}
+.scene.buses .bus{display:inline}
+.flow{stroke-dasharray:7 9;animation:fl 1.1s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-32}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.panel{position:sticky;top:76px;background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:18px}
+.des{display:inline-block;font:500 14px "IBM Plex Mono",monospace;border:1.5px solid var(--ink);border-radius:4px;padding:1px 7px;margin-bottom:10px}
+.panel h2{font-size:clamp(24px,2.4vw,30px)}
+.ipa{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.panel p{margin:0 0 12px;font-size:15.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.chips a{font:500 14px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;text-decoration:none;min-height:36px}
+.chips button:hover,.chips a:hover{border-color:var(--gold)}
+.lab{font:600 13px "IBM Plex Sans",sans-serif;color:var(--gold);margin:12px 0 6px}
+.story{margin-top:18px;background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center}
+.story .n{font:700 34px "Chakra Petch",sans-serif;color:var(--data);min-width:2.2ch;text-align:center}
+.story h3{font-size:20px}
+.story p{margin:4px 0 0;font-size:15.5px}
+.story .nav{display:flex;gap:8px}
+.dots{display:flex;gap:5px;margin-top:8px}.dots i{width:18px;height:4px;border-radius:2px;background:var(--line)}.dots i.on{background:var(--data)}
+nav.toc{position:sticky;top:0;z-index:5;background:rgba(10,47,36,.96);border-bottom:1px solid var(--line2);display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,16px)}
+nav.toc a{flex:none;color:var(--ink);text-decoration:none;font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:8px;min-height:40px;display:flex;align-items:center}
+nav.toc a:hover{background:var(--bg)}
+.sec{border-top:1px solid var(--line2)}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 40px;align-items:end;margin-bottom:22px}
+.sh h2{font-size:clamp(28px,3.4vw,42px)}
+.sh p{margin:0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.part{content-visibility:auto;contain-intrinsic-size:auto 980px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.part.big{grid-column:1/-1}
+.part.big .pl svg{max-width:1000px;margin:0 auto}
+.part.big .tx{columns:2 330px;column-gap:34px}
+.part.big .tx>*{break-inside:avoid}
+.ph{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.ph h3{font-size:23px}
+.ph .ipa{margin:2px 0 0}
+.ph .des{margin:0}
+.pl{background:var(--plate);background-image:radial-gradient(rgba(238,244,238,.09) 1px,transparent 1.2px);background-size:16px 16px;border-bottom:1px solid var(--line)}
+.pl svg{display:block;width:100%;height:auto}
+.tx{padding:14px 18px 18px}
+.tx p{margin:0 0 10px;font-size:15.5px}
+.tx ul{margin:0 0 10px;padding-left:18px;font-size:15px}
+.tx li{margin-bottom:3px}
+.tx b{font-weight:600;color:#fff}
+.tip{background:#0f4536;border-left:3px solid var(--gold);border-radius:0;padding:9px 12px;font-size:14.5px;margin:8px 0}
+.say{font-size:14.5px;color:var(--mute);margin-top:8px}.say i{color:var(--ink)}
+.lb{font:500 12.5px "IBM Plex Sans",sans-serif;fill:#f4f6ef;paint-order:stroke;stroke:#08261d;stroke-width:3.5px}
+.ld{stroke:var(--gold);stroke-width:.9;fill:none}
+.dt{fill:var(--gold)}
+.diag{background:#06211a;border:1px solid var(--line2);border-radius:16px;overflow-x:auto}
+.diag svg{display:block;width:100%;min-width:640px;height:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 14px "IBM Plex Sans",sans-serif;color:var(--gold)}
+td b{color:#fff;font-weight:600}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.quiz{background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:clamp(16px,3vw,28px)}
+.qd{font:600 clamp(19px,2.2vw,24px)/1.35 "Chakra Petch",sans-serif;margin:8px 0 16px;max-width:62ch}
+.qo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:780px}
+.qo button{font:500 16px "IBM Plex Sans",sans-serif;min-height:50px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:left;padding:8px 14px}
+.qo button:hover{border-color:var(--gold)}
+.qo button.ok{background:#1e7a4c;border-color:#5fe0a0}
+.qo button.no{background:#8a2a22;border-color:#ff8a7a}
+.qr{display:flex;gap:14px;align-items:center;margin-top:14px;flex-wrap:wrap}
+footer{padding:24px max(4vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line2)}
+@media(max-width:980px){.stage{grid-template-columns:1fr}.panel{position:static}.two{grid-template-columns:1fr}}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.sh{grid-template-columns:1fr}.story{grid-template-columns:auto minmax(0,1fr)}.story .nav{grid-column:1/-1}.qo{grid-template-columns:1fr}.tag{font-size:17px}}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:7px 6px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ea"/><stop offset="1" stop-color="#9aa1a8"/></linearGradient>
+<linearGradient id="aluH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f969d"/><stop offset=".5" stop-color="#eceff1"/><stop offset="1" stop-color="#8a9198"/></linearGradient>
+<linearGradient id="blk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4248"/><stop offset="1" stop-color="#15181c"/></linearGradient>
+<linearGradient id="gun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6168"/><stop offset="1" stop-color="#2a2e33"/></linearGradient>
+<linearGradient id="cu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c08c"/><stop offset="1" stop-color="#a95a22"/></linearGradient>
+<linearGradient id="cuH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a95a22"/><stop offset=".5" stop-color="#f6c08c"/><stop offset="1" stop-color="#a95a22"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe39a"/><stop offset="1" stop-color="#c08f2a"/></linearGradient>
+<linearGradient id="pcb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2a26"/><stop offset="1" stop-color="#0d1513"/></linearGradient>
+<linearGradient id="pcbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f6b4f"/><stop offset="1" stop-color="#0f4433"/></linearGradient>
+<linearGradient id="die" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a6a86"/><stop offset=".5" stop-color="#2a3346"/><stop offset="1" stop-color="#6e7fa0"/></linearGradient>
+<linearGradient id="rgb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5f8a"/><stop offset=".5" stop-color="#a78bff"/><stop offset="1" stop-color="#5fe0ff"/></linearGradient>
+<linearGradient id="cell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4a5c"/><stop offset="1" stop-color="#1a2330"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3a4a"/><stop offset="1" stop-color="#0c141c"/></linearGradient>
+<linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a62"/><stop offset="1" stop-color="#b3291c"/></linearGradient>
+<pattern id="fins" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#b9c0c6"/><path d="M0 0V5" stroke="#6b737b" stroke-width="1.6"/></pattern>
+<pattern id="finsH" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#b9c0c6"/><path d="M0 0H5" stroke="#6b737b" stroke-width="1.6"/></pattern>
+<pattern id="mesh" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#22272c"/><circle cx="4" cy="4" r="2.4" fill="#0a0c0e"/></pattern>
+<pattern id="pins" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#c9a44c"/><circle cx="2" cy="2" r=".9" fill="#7a5a18"/></pattern>
+<pattern id="keys" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#0e1114"/><rect x="2" y="2" width="18" height="18" rx="3" fill="#25292f"/></pattern>
+<pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#1b1f23"/><circle cx="5" cy="5" r="1.6" fill="#40464d"/></pattern>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#5fe0ff"/></marker>
+<marker id="arG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#e8bd5f"/></marker>
+<g id="fan"><circle r="46" fill="#15181c"/><circle r="44" fill="none" stroke="#2c3238" stroke-width="2"/><g fill="#3a4047" stroke="#15181c" stroke-width="1"><path d="M0 0C10-8 20-30 8-42C-2-36-6-14 0 0Z"/><path d="M0 0C10-8 20-30 8-42C-2-36-6-14 0 0Z" transform="rotate(51)"/><path d="M0 0C10-8 20-30 8-42C-2-36-6-14 0 0Z" transform="rotate(103)"/><path d="M0 0C10-8 20-30 8-42C-2-36-6-14 0 0Z" transform="rotate(154)"/><path d="M0 0C10-8 20-30 8-42C-2-36-6-14 0 0Z" transform="rotate(206)"/><path d="M0 0C10-8 20-30 8-42C-2-36-6-14 0 0Z" transform="rotate(257)"/><path d="M0 0C10-8 20-30 8-42C-2-36-6-14 0 0Z" transform="rotate(309)"/></g><circle r="13" fill="#23282d" stroke="#4a5158"/></g>
+</defs></svg>
+<section class="band" id="top"><div class="wrap">
+<div class="top"><div><h1>Inside a gaming PC and a gaming laptop</h1><p>Click any part to see what it is called, what it does and what it connects to. Turn on <b>Data &amp; power</b> to see the buses, or follow one game launch step by step.</p></div>
+<div class="seg" role="group" aria-label="Choose device"><button type="button" id="m-desktop" aria-pressed="true">Desktop tower</button><button type="button" id="m-laptop" aria-pressed="false">Gaming laptop</button></div></div>
+<div class="stage"><div><div class="scene" id="scene"><div id="sv"></div>
+<div class="ctl"><button class="btn" type="button" id="bBus" aria-pressed="false">Data &amp; power lines</button><button class="btn" type="button" id="bLift" aria-pressed="false">Lift the cooler</button></div></div>
+<div class="story" id="story"><div class="n" id="sn">1</div><div><h3 id="st"></h3><p id="sd"></p><div class="dots" id="sdots"></div></div><div class="nav"><button class="btn" type="button" id="sp" aria-label="Previous step">Back</button><button class="btn" type="button" id="sx">Next step</button></div></div>
+<div class="lab" style="margin-top:16px">All parts in this view</div><div class="chips" id="plist"></div></div>
+<aside class="panel" id="panel" aria-live="polite"></aside></div>
+</div></section>
+<nav data-tg-sticky class="toc"><a href="#top">Explorer</a><a href="#tower">Tower parts</a><a href="#laptop">Laptop parts</a><a href="#links">How it connects</a><a href="#vs">Desktop vs laptop</a><a href="#test">Test yourself</a></nav>
+<section class="band sec" id="tower"><div class="wrap"><div class="sh"><h2>Inside the desktop tower</h2><p>Every part has a designator, like on a real circuit board: U = chip, J = connector, Q = transistor, PS = power supply.</p></div><div class="grid" id="g-tower"></div></div></section>
+<section class="band sec" id="laptop"><div class="wrap"><div class="sh"><h2>Inside the gaming laptop</h2><p>The CPU, GPU, RAM and SSD work exactly like in the tower (see their cards above). Here are the parts that are special to laptops.</p></div><div class="grid" id="g-laptop"></div></div></section>
+<section class="band sec" id="links"><div class="wrap"><div class="sh"><h2>How everything connects</h2><p>Parts talk over buses — shared "roads" for data. The CPU sits in the middle; the fastest parts get their own direct lanes, slower ones go through the chipset. Copper lines show power.</p></div>
+<div class="diag"><svg viewBox="0 0 1000 540" role="img" aria-label="Block diagram of the buses inside a PC" id="bd"></svg></div>
+<div class="two"><div class="tw"><table><thead><tr><th>Bus</th><th>Connects</th><th>Speed (about)</th></tr></thead><tbody id="busT"></tbody></table></div>
+<div class="tw" style="padding:6px 16px 10px"><div class="lab">Words for talking about connections</div><ul style="margin:0;padding-left:18px;font-size:15px" id="vocab"></ul></div></div>
+</div></section>
+<section class="band sec" id="vs"><div class="wrap"><div class="sh"><h2>Desktop vs gaming laptop</h2><p>The same kinds of parts, but different priorities: the tower wins on power, cooling and upgrades; the laptop wins on size and portability.</p></div>
+<div class="tw"><table><thead><tr><th></th><th>Desktop tower</th><th>Gaming laptop</th></tr></thead><tbody id="vsT"></tbody></table></div></div></section>
+<section class="band sec" id="test"><div class="wrap"><div class="quiz"><h2 style="font-size:clamp(26px,3vw,36px)">Test yourself</h2><p style="margin:6px 0 0;color:var(--mute)">Read the description and choose the part. The name is hidden.</p>
+<div class="qd" id="qd"></div><div class="qo" id="qo"></div><div class="qr"><button class="btn" type="button" id="qn">Next question</button><span id="qs">Score: 0 / 0</span></div></div></div></section>
+<footer>Figures (speeds, sizes, wattages) are typical values for 2024–2026 hardware, rounded for learning. Drawings are simplified illustrations, not to scale.</footer>
+<script>
+const G=(k,body,hl,tag)=>`<g class="k" data-k="${k}">${body}${hl?`<rect class="hl" x="${hl[0]}" y="${hl[1]}" width="${hl[2]}" height="${hl[3]}" rx="8"/>`:''}${tag?`<text class="tag" x="${tag[0]}" y="${tag[1]}" text-anchor="${tag[3]||'middle'}">${tag[2]}</text>`:''}</g>`;
+const FAN=(x,y,s)=>`<use href="#fan" transform="translate(${x} ${y}) scale(${s})"/>`;
+const BUS=(d,col,lab,lx,ly,cls)=>`<g class="bus"><path d="${d}" stroke="${col}" stroke-width="6" fill="none" opacity=".25"/><path d="${d}" class="${cls||'flow'}" stroke="${col}" stroke-width="3.2" fill="none"/>${lab?`<text class="tag" x="${lx}" y="${ly}" text-anchor="middle" style="fill:${col}">${lab}</text>`:''}</g>`;
+
+function desktopScene(){return `<svg viewBox="0 0 1000 700" role="img" aria-label="Inside a desktop PC tower with the side panel removed">
+${G('case',`<rect x="22" y="14" width="956" height="672" rx="18" fill="url(#gun)"/><rect x="44" y="40" width="912" height="624" rx="8" fill="#0f1316"/>`,[22,14,956,672],null)}
+${G('front',`<rect x="800" y="18" width="150" height="18" rx="4" fill="#1b1f23"/><circle cx="822" cy="27" r="6" fill="#5fe0ff"/><rect x="842" y="22" width="16" height="10" rx="2" fill="#2e70ff"/><rect x="866" y="22" width="16" height="10" rx="2" fill="#2e70ff"/><rect x="890" y="22" width="12" height="10" rx="4" fill="#111" stroke="#666"/><circle cx="920" cy="27" r="4" fill="#ff8a3d"/><circle cx="936" cy="27" r="4" fill="#5fe08a"/>`,[796,14,158,26],[875,58,'Front panel'])}
+${G('fans',`<rect x="46" y="66" width="16" height="140" rx="3" fill="#1d2126"/>${[0,1,2,3,4,5,6].map(i=>`<path d="M48 ${76+i*18}H60" stroke="#3a4047" stroke-width="3"/>`).join('')}<path d="M44 136H14" stroke="#ff8a6a" stroke-width="3" marker-end="url(#arG)"/>${FAN(900,140,.95)}${FAN(900,300,.95)}${FAN(900,460,.95)}<path d="M990 300H950" stroke="#5fe0ff" stroke-width="3" marker-end="url(#ar)"/>`,[44,62,20,148],null)}
+${G('mobo',`<rect x="110" y="56" width="514" height="508" rx="6" fill="url(#pcb)" stroke="#3a4a44"/>${Array.from({length:9},(_,i)=>`<path d="M${130+i*52} 548 v-14 h20" stroke="#2f3f39" stroke-width="2" fill="none"/>`).join('')}<path d="M180 380 H460 M180 492 H460" stroke="#7b838a" stroke-width="7"/><path d="M180 380 H460" stroke="#c9ced3" stroke-width="3"/>${[440,462,484,506].map(x=>`<rect x="${x}" y="88" width="11" height="246" rx="2" fill="#2a2f35"/>`).join('')}<rect x="590" y="440" width="24" height="70" rx="2" fill="#262b31"/>${[0,1,2,3].map(i=>`<rect x="594" y="${446+i*16}" width="16" height="10" fill="#111"/>`).join('')}<rect x="500" y="546" width="70" height="10" fill="#111"/>`,[110,56,514,508],[560,580,'Motherboard'])}
+${G('vrm',`<path d="M120 64 H430 V108 H164 V300 H120 Z" fill="url(#gun)" stroke="#1a1d20"/>${Array.from({length:12},(_,i)=>`<path d="M${172+i*21} 68 V104" stroke="#2a2e33" stroke-width="3"/>`).join('')}${Array.from({length:9},(_,i)=>`<path d="M124 ${116+i*20} H160" stroke="#2a2e33" stroke-width="3"/>`).join('')}`,[118,62,314,240],null)}
+${G('io',`<rect x="62" y="70" width="52" height="236" rx="4" fill="#262b31"/>${[[80,'#2e70ff'],[104,'#2e70ff'],[128,'#d92a2a'],[152,'#d92a2a'],[184,'#111'],[212,'#111']].map(([y,c])=>`<rect x="70" y="${y}" width="20" height="16" rx="2" fill="${c}" stroke="#888"/>`).join('')}<rect x="70" y="236" width="24" height="22" rx="2" fill="#ddd"/><g fill="#ff7ab8">${[270,282,294].map(y=>`<circle cx="102" cy="${y}" r="4.5"/>`).join('')}</g>`,[60,66,56,244],[88,326,'Rear I/O'])}
+${G('cpu',`<rect x="236" y="150" width="128" height="128" rx="4" fill="#2a2f35" stroke="#555"/><rect x="242" y="156" width="116" height="116" fill="url(#pins)"/><rect x="256" y="170" width="88" height="88" rx="6" fill="url(#alu)" stroke="#777"/><text x="300" y="218" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" fill="#555">CPU</text>`,[234,148,132,132],[300,300,'CPU (socket)'])}
+${G('cooler',`<g id="coolerG"><rect x="212" y="112" width="176" height="198" rx="6" fill="url(#finsH)" stroke="#5b636a"/><rect x="388" y="112" width="26" height="198" rx="4" fill="#1d2126"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<path d="M390 ${122+i*21}H412" stroke="#353b41" stroke-width="3"/>`).join('')}${[232,262,292,322,352].map(x=>`<path d="M${x} 112 V98 Q${x} 92 ${x+8} 92" stroke="#d58a4a" stroke-width="7" fill="none" stroke-linecap="round"/>`).join('')}<rect x="252" y="290" width="96" height="20" fill="url(#cuH)"/><path d="M414 211H436" stroke="#ff8a6a" stroke-width="0"/></g>`,[208,88,210,226],[300,212,'CPU cooler'])}
+${G('ram',`${[462,506].map(x=>`<rect x="${x-3}" y="80" width="17" height="258" rx="3" fill="#202429" stroke="#4a5058"/><rect x="${x-3}" y="80" width="17" height="10" rx="3" fill="url(#rgb)"/>`).join('')}`,[436,76,90,266],[490,354,'RAM'])}
+${G('nvme',`<rect x="190" y="324" width="236" height="40" rx="5" fill="url(#gun)" stroke="#1a1d20"/>${Array.from({length:10},(_,i)=>`<path d="M${206+i*21} 330 V358" stroke="#2a2e33" stroke-width="3"/>`).join('')}`,[186,320,244,48],[308,350,'M.2 NVMe SSD'])}
+${G('chipset',`<rect x="466" y="416" width="118" height="104" rx="8" fill="url(#gun)" stroke="#1a1d20"/><path d="M480 440 L570 440 M480 496 L570 496" stroke="#6b737b" stroke-width="2"/>`,[462,412,126,112],[525,474,'Chipset'])}
+${G('bios',`<circle cx="420" cy="532" r="16" fill="url(#alu)" stroke="#666"/><text x="420" y="536" text-anchor="middle" font-size="9" fill="#444">CR2032</text><rect x="370" y="520" width="22" height="22" fill="#111" stroke="#666"/>`,[364,512,76,40],[402,500,'BIOS + CMOS',])}
+${G('gpu',`<rect x="58" y="380" width="56" height="102" rx="3" fill="url(#aluH)"/>${[396,420,444].map(y=>`<rect x="68" y="${y}" width="22" height="12" rx="2" fill="#111"/>`).join('')}<rect x="72" y="462" width="16" height="10" fill="#111"/><rect x="112" y="384" width="712" height="98" rx="10" fill="url(#blk)" stroke="#4a5158"/><path d="M120 388 H816" stroke="url(#rgb)" stroke-width="3"/>${FAN(300,433,.86)}${FAN(470,433,.86)}${FAN(640,433,.86)}<rect x="760" y="372" width="40" height="12" rx="2" fill="#111" stroke="#666"/>`,[56,370,772,116],[760,470,'Graphics card (GPU)'])}
+${G('cables',`<path d="M780 372 C780 340 760 330 700 330 C660 330 650 360 650 560" stroke="#16191c" stroke-width="12" fill="none"/><path d="M780 372 C780 340 760 330 700 330 C660 330 650 360 650 560" stroke="#2c3137" stroke-width="12" fill="none" stroke-dasharray="3 3"/><rect x="608" y="206" width="20" height="126" rx="3" fill="#15181b" stroke="#555"/><path d="M628 220 H660 M628 240 H660 M628 260 H660 M628 280 H660 M628 300 H660 M628 320 H660" stroke="#2c3137" stroke-width="7"/><rect x="656" y="200" width="14" height="140" rx="7" fill="#050607"/><rect x="136" y="44" width="44" height="14" rx="2" fill="#15181b" stroke="#555"/><path d="M158 44 V30 H120" stroke="#2c3137" stroke-width="9" fill="none"/>`,[600,196,80,152],[664,190,'24-pin power'])}
+${G('psu',`<rect x="46" y="568" width="910" height="92" fill="#1a1e22"/><rect x="60" y="580" width="290" height="72" rx="6" fill="url(#blk)" stroke="#555"/><rect x="76" y="588" width="110" height="56" fill="url(#mesh)"/><text x="268" y="622" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="17" fill="#e8bd5f">850 W</text><text x="268" y="640" text-anchor="middle" font-size="11" fill="#a9c6b8">80 PLUS Gold</text>`,[56,576,298,80],[205,566,'Power supply (PSU)'])}
+${G('sata',`<rect x="680" y="540" width="110" height="26" rx="3" fill="url(#alu)" stroke="#777"/><rect x="786" y="546" width="10" height="14" fill="#111"/>`,[676,536,122,34],[735,528,'SATA SSD'])}
+${G('hdd',`<rect x="770" y="582" width="170" height="70" rx="6" fill="url(#alu)" stroke="#777"/><circle cx="830" cy="617" r="26" fill="#c9ced3" stroke="#888"/><circle cx="830" cy="617" r="5" fill="#777"/><path d="M890 600 L840 612" stroke="#555" stroke-width="5" stroke-linecap="round"/>`,[766,578,178,78],[855,676,'Hard drive (HDD)'])}
+${BUS('M364 190 H436','#5fe0ff','DDR5',400,180)}
+${BUS('M300 280 V378','#5fe0ff','PCIe ×16',150,352)}
+${BUS('M352 280 C380 300 390 310 390 322','#5fe0ff','PCIe ×4',424,312)}
+${BUS('M362 262 C420 300 470 360 500 414','#5fe0ff','Chipset link',565,402)}
+${BUS('M584 500 C640 510 680 520 700 538','#5fe0ff','SATA',640,488)}
+${BUS('M236 200 H114','#5fe0ff','USB / video',176,186)}
+${BUS('M350 600 H640 V320 H630','#ff9a5a','',0,0,'flow')}${BUS('M350 612 H662 V350 C662 336 700 334 760 334 H780 V372','#ff9a5a','',0,0,'flow')}
+${BUS('M60 600 V30 H158 V44','#ff9a5a','',0,0,'flow')}
+${BUS('M350 626 H700 V566','#ff9a5a','',0,0,'flow')}
+<g class="bus"><text class="tag" x="560" y="652" text-anchor="middle" style="fill:#ff9a5a">12 V power from the PSU</text></g>
+</svg>`}
+
+function laptopScene(){return `<svg viewBox="0 0 1000 700" role="img" aria-label="Inside a gaming laptop with the bottom cover removed">
+${G('chassis',`<rect x="30" y="30" width="940" height="640" rx="34" fill="url(#gun)"/><rect x="50" y="62" width="900" height="590" rx="22" fill="#14181b"/>${[[120,380],[620,880]].map(([a,b])=>`<rect x="${a}" y="34" width="${b-a}" height="20" rx="4" fill="url(#mesh)"/>`).join('')}`,[30,30,940,640],null)}
+${G('display',`<rect x="80" y="30" width="90" height="34" rx="6" fill="url(#aluH)"/><rect x="830" y="30" width="90" height="34" rx="6" fill="url(#aluH)"/><path d="M500 112 C500 80 470 70 420 64" stroke="#e7c86a" stroke-width="10" fill="none"/>`,[76,26,98,42],[125,22,'Hinge + display cable'])}
+${G('lmobo',`<path d="M100 100 H900 V440 H700 V430 H300 V440 H100 Z" fill="#141c24" stroke="#33414f"/>${Array.from({length:14},(_,i)=>`<path d="M${130+i*55} 430 v-12 h18" stroke="#26323e" stroke-width="2" fill="none"/>`).join('')}`,[98,98,804,344],[500,466,'Mainboard'])}
+${G('cpu',`<rect x="380" y="196" width="90" height="90" rx="3" fill="#1d6b3f"/><rect x="398" y="214" width="54" height="54" rx="2" fill="url(#die)"/>${Array.from({length:4},(_,i)=>`<rect x="${386+i*20}" y="282" width="8" height="5" fill="#c9a44c"/>`).join('')}`,[376,192,98,98],[425,180,'CPU'])}
+${G('gpu',`<rect x="520" y="176" width="130" height="130" rx="3" fill="#1d6b3f"/><rect x="552" y="208" width="66" height="66" rx="2" fill="url(#die)"/>${[[526,186],[526,276],[622,186],[622,276],[570,180],[570,284]].map(([x,y],i)=>`<rect x="${i<4?x:x}" y="${y}" width="${i<4?24:30}" height="${i<4?22:16}" fill="#111" stroke="#444"/>`).join('')}`,[516,172,138,138],[585,160,'GPU + VRAM'])}
+${G('lcool',`<g id="lcoolG"><rect x="130" y="70" width="210" height="34" fill="url(#fins)"/><rect x="660" y="70" width="210" height="34" fill="url(#fins)"/>
+<path d="M250 190 C240 120 120 120 120 200 C120 280 250 300 300 250 L320 200 Z" fill="#1d2126" stroke="#3a4047"/>${FAN(232,200,1.5)}
+<path d="M750 190 C760 120 880 120 880 200 C880 280 750 300 700 250 L680 200 Z" fill="#1d2126" stroke="#3a4047"/>${FAN(768,200,1.5)}
+<rect x="372" y="190" width="106" height="104" rx="6" fill="url(#cu)" opacity=".95"/><rect x="510" y="168" width="150" height="148" rx="6" fill="url(#cu)" opacity=".95"/>
+${[[400,190,260,100],[430,190,300,96],[450,194,640,98],[560,168,520,104],[600,168,700,98],[640,168,800,98]].map(([a,b,c,d])=>`<path d="M${a} ${b} C${a} ${(b+d)/2} ${c} ${(b+d)/2+20} ${c} ${d}" stroke="#a95a22" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M${a} ${b} C${a} ${(b+d)/2} ${c} ${(b+d)/2+20} ${c} ${d}" stroke="#f0b27a" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}</g>`,[110,62,780,260],[500,140,'Heat pipes, fans, fin stacks'])}
+${G('ram',`${[324,372].map(y=>`<rect x="170" y="${y}" width="170" height="40" rx="3" fill="#1d6b3f" stroke="#2f8a58"/>${[0,1,2,3].map(i=>`<rect x="${184+i*36}" y="${y+8}" width="28" height="24" fill="#111"/>`).join('')}<rect x="172" y="${y+34}" width="166" height="5" fill="url(#pins)"/>`).join('')}`,[166,320,178,96],[255,316,'RAM (SO-DIMM)'])}
+${G('nvme',`${[330,382].map(y=>`<rect x="660" y="${y}" width="170" height="34" rx="3" fill="#18222c" stroke="#334"/><rect x="680" y="${y+6}" width="44" height="22" fill="#111"/><rect x="734" y="${y+6}" width="70" height="22" fill="#222" stroke="#555"/><rect x="822" y="${y+4}" width="8" height="26" fill="url(#pins)"/>`).join('')}`,[656,326,178,94],[745,318,'2 × M.2 NVMe SSD'])}
+${G('wifi',`<rect x="440" y="340" width="56" height="44" rx="3" fill="#18222c" stroke="#556"/><rect x="450" y="348" width="28" height="22" fill="#d9d9d9"/><path d="M458 340 C458 300 470 280 470 240" stroke="#111" stroke-width="3" fill="none"/><path d="M472 340 C472 320 490 300 492 240" stroke="#ddd" stroke-width="3" fill="none"/>`,[436,336,64,52],[468,404,'Wi-Fi card'])}
+${G('battery',`<rect x="200" y="462" width="600" height="176" rx="12" fill="#1f2a38" stroke="#3a4a5c"/>${[0,1,2,3].map(i=>`<rect x="${214+i*146}" y="474" width="136" height="152" rx="8" fill="url(#cell)" stroke="#475a70"/>`).join('')}<rect x="470" y="446" width="60" height="18" rx="3" fill="#111" stroke="#666"/><text x="285" y="560" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="20" fill="#e8bd5f">90 Wh Li-ion</text>`,[196,442,608,200],null)}
+${G('keyboard',`<rect x="380" y="590" width="240" height="0" fill="none"/><rect x="370" y="482" width="260" height="140" rx="10" fill="none" stroke="#a9c6b8" stroke-width="2" stroke-dasharray="8 6"/><rect x="560" y="440" width="70" height="8" fill="#e7c86a"/>`,[366,478,268,148],[500,606,'Trackpad + keyboard (other side)'])}
+${G('speakers',`${[70,840].map(x=>`<rect x="${x}" y="470" width="90" height="150" rx="14" fill="#1d2126" stroke="#3a4047"/><rect x="${x+14}" y="486" width="62" height="118" rx="8" fill="url(#mesh)"/>`).join('')}`,[66,466,98,158],[115,644,'Speaker'])}
+${G('lio',`<rect x="34" y="160" width="16" height="22" fill="#2e70ff"/><rect x="34" y="192" width="16" height="12" rx="5" fill="#111" stroke="#888"/><circle cx="42" cy="222" r="6" fill="#111" stroke="#888"/><rect x="950" y="160" width="16" height="22" fill="#2e70ff"/><rect x="950" y="192" width="16" height="22" fill="#2e70ff"/><rect x="410" y="34" width="34" height="18" rx="2" fill="#111" stroke="#888"/><rect x="452" y="34" width="26" height="18" rx="2" fill="#111" stroke="#888"/><rect x="486" y="34" width="22" height="12" rx="5" fill="#111" stroke="#888"/>`,[30,150,26,86],[90,250,'Ports'])}
+${G('charger',`<rect x="540" y="34" width="44" height="22" rx="6" fill="#111" stroke="#e8bd5f"/><circle cx="562" cy="45" r="5" fill="#e8bd5f"/>`,[536,30,52,30],[562,82,'DC-in'])}
+${BUS('M470 240 C520 260 600 250 600 252','#5fe0ff','',0,0)}
+${BUS('M425 290 C420 320 360 340 342 344','#5fe0ff','DDR5',385,350)}
+${BUS('M470 240 H516','#5fe0ff','PCIe ×8',492,228)}
+${BUS('M466 280 C560 330 620 340 656 346','#5fe0ff','PCIe ×4',580,352)}
+${BUS('M440 286 C450 310 460 320 462 336','#5fe0ff','PCIe ×1',418,326)}
+${BUS('M585 172 C560 120 520 110 500 112','#5fe0ff','eDP',548,122)}
+${BUS('M500 446 C500 440 500 436 500 432','#ff9a5a','',0,0)}
+${BUS('M562 58 C562 90 600 110 640 120 C700 140 700 300 640 430','#ff9a5a','Power',712,290)}
+</svg>`}
+
+const STORY={
+desktop:[
+['Press the power button','The front-panel switch sends a short signal to the motherboard. The motherboard tells the PSU to switch on fully (a signal called PS_ON).',['front','psu']],
+['Power is converted','The PSU turns 230 V AC from the wall into 12 V, 5 V and 3.3 V DC. The VRMs on the motherboard turn 12 V into about 1.2 V for the CPU.',['psu','cables','vrm']],
+['Firmware checks the hardware','The UEFI firmware (BIOS) runs POST, the power-on self-test: it checks the CPU, finds the RAM and the graphics card, and reads its settings saved by the CMOS battery.',['bios','cpu','ram','gpu']],
+['The system boots','The firmware finds the boot drive. The bootloader loads Windows from the NVMe SSD into RAM, and the CPU starts running it.',['nvme','ram','cpu']],
+['You launch a game','Game files (tens of gigabytes) are read from the SSD and copied into RAM. A faster SSD means a shorter loading screen.',['nvme','ram']],
+['The CPU runs the game','The CPU calculates game logic, physics, AI and your input, then prepares instructions for the graphics card (draw calls).',['cpu','ram','cooler']],
+['Data goes to the GPU','Textures and commands travel over the PCIe ×16 slot into the GPU\'s own fast memory, the VRAM.',['cpu','gpu']],
+['The GPU draws the frames','Thousands of GPU cores render each image, for example 144 frames per second, and send them through DisplayPort or HDMI to the monitor.',['gpu','io']],
+['Heat must leave','Every watt used becomes heat. Front fans pull cool air in, the coolers take heat from the chips, and the rear fan pushes hot air out.',['fans','cooler','gpu','psu']]],
+laptop:[
+['Press the power button','The power button is part of the keyboard. It signals the embedded controller on the mainboard, which wakes the power circuits.',['keyboard','lmobo']],
+['Power comes from the battery or the adapter','The DC-in port takes about 20 V from the power adapter. The charging circuit feeds the system and charges the battery; without the adapter, the battery powers everything.',['charger','battery','lmobo']],
+['Firmware checks the hardware','UEFI firmware runs POST: it checks the CPU, the soldered GPU, the RAM and the storage.',['cpu','gpu','ram']],
+['The system boots','Windows is loaded from the NVMe SSD into RAM. The Wi-Fi card connects to your network.',['nvme','ram','wifi']],
+['You launch a game','Game files are copied from the SSD into RAM. Many gaming laptops have two M.2 slots, so you can add a second SSD.',['nvme','ram']],
+['The CPU and GPU work together','The CPU runs the game logic and sends work to the GPU over PCIe. The GPU renders frames using its VRAM chips placed around it.',['cpu','gpu','ram']],
+['The image reaches the screen','Frames go through the eDP cable in the hinge to the built-in display (or through HDMI to an external monitor).',['gpu','display','lio']],
+['Cooling works hard','Copper heat pipes carry heat from the CPU and GPU to fin stacks; two fans blow it out of the back and side vents. This is why gaming laptops are loud.',['lcool','cpu','gpu']]]};
+
+const P=[];
+const S=(w,h,b)=>`<svg viewBox="0 0 ${w} ${h}" role="img"><g class="c">${b}</g></svg>`;
+const L=(px,py,tx,ty,t,a)=>{a=a||(tx>=px?'start':'end');const dx=a==='start'?4:-4;return `<path class="ld" d="M${px} ${py}L${tx} ${ty}"/><circle class="dt" cx="${px}" cy="${py}" r="2.4"/><text class="lb" x="${tx+dx}" y="${ty+4}" text-anchor="${a}">${t}</text>`};
+const SH=(cx,cy,rx)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${Math.max(5,rx/12)}" fill="#000" opacity=".3"/>`;
+const ring=(cx,cy,n,r,fn)=>Array.from({length:n},(_,i)=>fn(cx+r*Math.cos(2*Math.PI*i/n),cy+r*Math.sin(2*Math.PI*i/n),360*i/n)).join('');
+const chip=(x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#15181b" stroke="#3b4148"/>${t?`<text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="10" fill="#8a929a">${t}</text>`:''}`;
+const fan=(x,y,s)=>`<use href="#fan" transform="translate(${x} ${y}) scale(${s})"/>`;
+
+/* ===== TOWER ===== */
+P.push({id:'cpu',sec:'tower',d:'U1',n:'CPU (processor)',ipa:'/ˌsiː piː ˈjuː/ · /ˈprɑːsesər/',role:'The "brain": it runs every program and every instruction of the game.',con:['mobo','ram','gpu','nvme','chipset','cooler','vrm'],
+svg:S(420,270,`${SH(150,246,110)}
+<rect x="40" y="40" width="220" height="200" rx="8" fill="#1d6b3f" stroke="#2f8a58"/>
+<rect x="62" y="58" width="176" height="164" rx="12" fill="url(#alu)" stroke="#8a9198"/>
+<text x="150" y="132" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="18" fill="#59616a">8-CORE CPU</text><text x="150" y="152" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" fill="#6b737b">5.0 GHz · 65 W</text>
+<path d="M44 236 L60 220" stroke="#e8bd5f" stroke-width="3"/>
+<g transform="translate(300 60)"><rect width="100" height="100" rx="4" fill="#1d6b3f"/><rect x="8" y="8" width="84" height="84" fill="url(#pins)"/></g>
+<g transform="translate(300 180)">${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${(i%4)*24}" y="${Math.floor(i/4)*24}" width="20" height="20" rx="2" fill="url(#die)" stroke="#8aa0c8"/>`).join('')}</g>
+${L(100,80,40,14,'Heat spreader (IHS)','start')}${L(52,228,20,262,'Gold triangle: pin 1 mark','start')}${L(150,232,200,262,'Substrate (green PCB)','start')}${L(350,110,350,20,'Underside: contact pads (LGA)','start')}${L(380,210,410,250,'Inside: cores on the silicon die','end')}`),
+does:'The CPU (central processing unit) executes the instructions of every program: Windows, your browser, the game. It does calculations, makes decisions and tells the other parts what to do.',
+made:['Silicon die — a tiny chip with billions of transistors, divided into cores','Cores — independent "workers"; 8 cores can do 8+ jobs at the same time','Cache — very fast small memory inside the CPU (L1, L2, L3)','Integrated memory controller — talks directly to the RAM','Heat spreader (IHS) — the metal lid on top','Substrate with hundreds of contact pads underneath'],
+how:'The CPU repeats a simple cycle billions of times per second: fetch an instruction, decode it, execute it, write the result. Clock speed (GHz) says how many cycles per second; 5 GHz = 5 billion cycles every second.',
+link:'Sits in the socket on the motherboard. Talks to the RAM through the memory bus, to the graphics card and NVMe SSD through PCIe lanes, and to everything else through the chipset. Power comes from the VRMs; heat goes into the cooler through thermal paste.',
+lap:'In a laptop the CPU is soldered directly to the mainboard (BGA) and cannot be changed. Laptop chips use less power (35–55 W instead of 65–125 W).',
+say:'"This CPU has 8 cores and 16 threads, and it boosts up to 5 GHz."'});
+
+P.push({id:'cooler',sec:'tower',d:'HS1',n:'CPU cooler and thermal paste',ipa:'/ˈkuːlər/ · /ˈθɜːrml peɪst/',role:'Takes heat away from the CPU so it does not overheat and slow down.',con:['cpu','fans','mobo'],
+svg:S(420,280,`${SH(180,262,140)}
+<rect x="70" y="40" width="200" height="180" fill="url(#finsH)" stroke="#5b636a"/>
+<rect x="270" y="40" width="34" height="180" rx="5" fill="#1d2126"/>${[0,1,2,3,4,5,6,7].map(i=>`<path d="M272 ${52+i*21}H302" stroke="#353b41" stroke-width="3"/>`).join('')}
+${[100,140,180,220].map(x=>`<path d="M${x} 220 V250 M${x} 40 V24 Q${x} 16 ${x+10} 16" stroke="#a95a22" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M${x} 220 V250 M${x} 40 V24 Q${x} 16 ${x+10} 16" stroke="#f0b27a" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}
+<rect x="90" y="242" width="160" height="16" rx="2" fill="url(#cuH)"/>
+<ellipse cx="370" cy="200" rx="34" ry="12" fill="#cfd3d6"/><ellipse cx="370" cy="196" rx="14" ry="5" fill="#eef0f1"/><rect x="340" y="212" width="60" height="10" fill="url(#alu)"/>
+${L(110,100,30,70,'Aluminium fins','end')}${L(180,32,180,6,'Copper heat pipes','start')}${L(287,120,340,90,'Fan','start')}${L(170,250,60,276,'Copper base (cold plate)','start')}${L(370,196,370,150,'Thermal paste','start')}`),
+does:'The cooler moves heat from the CPU into the air. Thermal paste fills tiny air gaps between the CPU lid and the cooler base, so heat flows well.',
+made:['Copper base (cold plate) that touches the CPU','Copper heat pipes with a little liquid inside','A tower of thin aluminium fins (heatsink)','One or two fans','Mounting bracket and backplate','Thermal paste — a grey paste full of tiny heat-conducting particles'],
+how:'The liquid inside each heat pipe boils at the hot end, the vapour travels up, condenses in the cool fins and runs back down — a heat pipe moves heat many times better than solid copper. The fan blows air through the fins and carries the heat away.',
+link:'Clamped over the CPU on the motherboard. The fan plugs into the CPU_FAN header, so the motherboard controls its speed by temperature.',
+lap:'A laptop has no tower: flat heat pipes run from the CPU and GPU to small fin stacks next to blower fans. An AIO (all-in-one) liquid cooler is the desktop alternative: a pump on the CPU and a radiator with fans.',
+say:'"I re-applied thermal paste and the CPU temperature dropped by 10 degrees."'});
+
+P.push({id:'mobo',sec:'tower',big:1,d:'PCB1',n:'Motherboard',ipa:'/ˈmʌðərbɔːrd/',role:'The main circuit board: every component plugs into it and talks through it.',con:['cpu','ram','gpu','nvme','chipset','vrm','bios','io','cables','front'],
+svg:S(720,440,`
+<rect x="120" y="20" width="420" height="400" rx="8" fill="url(#pcb)" stroke="#3a4a44"/>
+<path d="M130 28 H400 V70 H172 V250 H130 Z" fill="url(#gun)" stroke="#111"/>
+<rect x="210" y="90" width="120" height="120" rx="4" fill="url(#pins)" stroke="#555"/><rect x="222" y="102" width="96" height="96" fill="none" stroke="#9a7a2a" stroke-width="2"/>
+${[360,378,396,414].map(x=>`<rect x="${x}" y="40" width="12" height="210" rx="2" fill="#2a2f35" stroke="#4a5058"/>`).join('')}
+<rect x="490" y="120" width="22" height="110" rx="3" fill="#15181b" stroke="#555"/>
+<rect x="190" y="262" width="200" height="28" rx="4" fill="url(#gun)"/>
+<path d="M150 312 H420" stroke="#9aa2ab" stroke-width="9"/><path d="M150 380 H420" stroke="#5b636a" stroke-width="7"/>
+<rect x="430" y="300" width="96" height="84" rx="8" fill="url(#gun)"/>
+<circle cx="380" cy="350" r="15" fill="url(#alu)"/><rect x="330" y="340" width="20" height="20" fill="#111" stroke="#666"/>
+<rect x="508" y="320" width="22" height="70" fill="#262b31"/><rect x="430" y="404" width="80" height="10" fill="#111"/><rect x="250" y="404" width="60" height="10" fill="#111"/>
+<rect x="150" y="22" width="40" height="12" fill="#15181b" stroke="#666"/>
+<rect x="100" y="40" width="30" height="210" rx="3" fill="#262b31"/>
+${L(265,150,40,120,'CPU socket','end')}${L(150,50,40,20,'VRM heatsinks','end')}${L(170,28,240,8,'8-pin CPU power (EPS)','start')}${L(115,150,40,190,'Rear I/O','end')}${L(387,100,580,40,'DIMM slots (RAM)','start')}${L(500,170,580,110,'24-pin ATX power','start')}${L(290,276,40,290,'M.2 slot (under heatsink)','end')}${L(300,312,40,340,'PCIe ×16 slot (GPU)','end')}${L(300,380,40,390,'PCIe ×1 / ×4 slot','end')}${L(478,340,580,250,'Chipset','start')}${L(380,350,580,300,'CMOS battery','start')}${L(340,350,300,440,'BIOS chip','start')}${L(519,355,580,350,'SATA ports','start')}${L(470,409,580,410,'Front-panel header','start')}${L(280,409,200,440,'USB / audio headers','end')}`),
+does:'The motherboard connects all parts of the computer. It gives them power and the "roads" (traces and buses) to exchange data.',
+made:['Multi-layer PCB (printed circuit board) — 6 to 10 layers of copper traces','CPU socket (e.g. AM5 or LGA1700)','VRM — power stages around the socket','DIMM slots for RAM','PCIe slots for the graphics card and expansion cards','M.2 slots for NVMe SSDs','Chipset — the hub for USB, SATA and extra lanes','BIOS chip and CMOS battery','Rear I/O ports and internal headers (fans, USB, front panel, RGB)'],
+how:'Think of the motherboard as a city map: the CPU is the city centre, the traces are roads, and each slot is a building with its own address. The PCIe lanes are wide highways; USB and SATA are smaller streets through the chipset.',
+link:'Everything connects here: the CPU and RAM directly, the GPU and NVMe SSD through PCIe, the drives through SATA, the PSU through the 24-pin and 8-pin connectors, the case through the front-panel header.',
+lap:'Form factors: ATX (305 × 244 mm), micro-ATX and mini-ITX for desktops. A laptop mainboard is a custom shape made for one model, with the CPU and GPU soldered on.',
+say:'"My motherboard has two M.2 slots and supports DDR5."'});
+
+P.push({id:'vrm',sec:'tower',d:'Q1–Q14',n:'VRM (voltage regulator module)',ipa:'/ˌviː ɑːr ˈem/',role:'Turns 12 V from the PSU into the low, very stable voltage the CPU needs.',con:['psu','cpu','mobo','cables'],
+svg:S(420,260,`
+<rect x="40" y="40" width="340" height="190" rx="8" fill="url(#pcb)"/>
+<rect x="60" y="50" width="300" height="50" rx="4" fill="url(#gun)"/>${Array.from({length:14},(_,i)=>`<path d="M${74+i*20} 54 V96" stroke="#2a2e33" stroke-width="3"/>`).join('')}
+${Array.from({length:8},(_,i)=>`<rect x="${66+i*36}" y="118" width="26" height="22" rx="2" fill="#2a2f35" stroke="#777"/><rect x="${66+i*36}" y="150" width="26" height="22" rx="3" fill="#4a5058"/><circle cx="${79+i*36}" cy="196" r="10" fill="#202429" stroke="#777"/>`).join('')}
+${L(200,70,200,14,'Heatsink (removed below)','start')}${L(79,129,30,250,'Power stage (MOSFET)','start')}${L(151,161,170,250,'Choke (inductor)','start')}${L(331,196,390,220,'Capacitor','end')}`),
+does:'The VRM is a set of small power converters around the CPU socket. It changes 12 V into about 0.8–1.4 V, exactly the voltage the CPU asks for at that moment.',
+made:['Power stages (MOSFETs) — fast electronic switches','Chokes (inductors) — small grey cubes that smooth the current','Capacitors — store and release energy','A PWM controller chip that runs the phases','Heatsinks on top'],
+how:'The switches turn on and off hundreds of thousands of times per second; the chokes and capacitors smooth these pulses into a steady low voltage. Many "phases" share the work, so each one stays cooler.',
+link:'Gets 12 V from the 8-pin EPS connector (from the PSU) and feeds the CPU socket.',
+lap:'Laptops have VRMs too, but smaller, under the heat pipes or on the mainboard near the CPU and GPU.',
+say:'"This board has a strong VRM, so it can handle overclocking."'});
+
+P.push({id:'chipset',sec:'tower',d:'U3',n:'Chipset',ipa:'/ˈtʃɪpset/',role:'A traffic hub that gives the CPU extra USB, SATA and PCIe connections.',con:['cpu','sata','io','front','mobo'],
+svg:S(420,240,`<rect x="30" y="30" width="360" height="190" rx="8" fill="url(#pcb)"/>
+<rect x="150" y="70" width="120" height="110" rx="10" fill="url(#gun)" stroke="#111"/><rect x="180" y="100" width="60" height="50" rx="3" fill="url(#die)" opacity=".85"/>
+<path d="M60 60 H140 M60 80 H140 M280 90 H370 M280 110 H370 M280 130 H370 M210 180 V215 M230 180 V215" stroke="#5fe0ff" stroke-width="2.5" opacity=".8"/>
+${L(210,125,210,14,'Chipset chip (under its heatsink)','start')}${L(100,60,40,24,'Link to the CPU','end')}${L(330,110,360,170,'USB, SATA, Wi-Fi, LAN','end')}${L(220,200,140,230,'Extra PCIe lanes','end')}`),
+does:'The chipset (on Intel boards also called the PCH) is a helper chip. The CPU has only a limited number of connections, so the chipset adds more: USB ports, SATA ports, network, audio and extra PCIe lanes.',
+made:['One chip (or two on some AMD boards) soldered to the motherboard','A small heatsink, often with a logo on it'],
+how:'Many slower devices share one fast link to the CPU, like small streets that join one highway. This is why the main graphics card and the first M.2 slot are connected directly to the CPU: they need the fastest road.',
+link:'Connected to the CPU by a dedicated link (DMI on Intel). Feeds SATA ports, most USB ports, LAN, audio and the lower PCIe/M.2 slots.',
+lap:'Modern laptop CPUs usually have the chipset functions inside the same package.',
+say:'"The second M.2 slot runs through the chipset, so it\'s a little slower."'});
+
+P.push({id:'bios',sec:'tower',d:'U7 / BT1',n:'BIOS / UEFI chip and CMOS battery',ipa:'/ˈbaɪoʊs/ · /ˈjuːəfaɪ/',role:'Starts the computer and stores its basic settings.',con:['mobo','cpu'],
+svg:S(420,240,`<rect x="30" y="30" width="360" height="190" rx="8" fill="url(#pcb)"/>
+<rect x="90" y="96" width="60" height="44" rx="3" fill="#111" stroke="#666"/>${[0,1,2,3].map(i=>`<rect x="${96+i*14}" y="140" width="6" height="10" fill="#c9ced3"/><rect x="${96+i*14}" y="86" width="6" height="10" fill="#c9ced3"/>`).join('')}
+<circle cx="270" cy="120" r="54" fill="url(#alu)" stroke="#777"/><circle cx="270" cy="120" r="42" fill="none" stroke="#a7aeb4"/><text x="270" y="126" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="18" fill="#555">CR2032</text>
+${L(120,118,60,60,'Flash memory chip (firmware)','end')}${L(310,90,350,50,'CMOS battery (3 V coin cell)','start')}`),
+does:'The BIOS chip holds the firmware (UEFI) — the first program that runs when you press power. It checks the hardware, then starts the operating system. The CMOS battery keeps the clock and settings when the PC is unplugged.',
+made:['Flash memory chip with the UEFI firmware','CR2032 lithium coin cell (CMOS battery)','On many boards: a BIOS flashback button and a clear-CMOS jumper'],
+how:'UEFI runs POST (power-on self-test), finds the RAM and drives, then hands control to the bootloader. You enter the setup with Del or F2 to change boot order, XMP/EXPO memory profiles and fan curves.',
+link:'Connected to the chipset/CPU on the motherboard. Settings are saved in a small memory powered by the coin cell.',
+lap:'Laptops have the same firmware chip; the setup key is often F2. The coin cell is sometimes replaced by the main battery.',
+say:'"Go into the BIOS and enable the XMP profile for your RAM."'});
+
+P.push({id:'ram',sec:'tower',d:'DIMM1–4',n:'RAM (memory)',ipa:'/ræm/ · /ˈmeməri/',role:'Fast short-term memory for everything the computer is working on right now.',con:['cpu','mobo','nvme'],
+svg:S(440,260,`${SH(210,244,180)}
+<rect x="30" y="70" width="360" height="120" rx="4" fill="url(#gun)" stroke="#111"/>
+<rect x="30" y="62" width="360" height="12" rx="4" fill="url(#rgb)"/>
+<rect x="60" y="100" width="180" height="40" fill="#1b1f23"/><text x="150" y="126" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700" fill="#e8bd5f">DDR5-6000 16 GB</text>
+<rect x="36" y="190" width="348" height="20" fill="#1d6b3f"/><rect x="40" y="196" width="340" height="14" fill="url(#pins)"/><rect x="188" y="196" width="8" height="16" fill="#08261d"/>
+<g transform="translate(70 214)"><rect width="250" height="40" rx="3" fill="#1d6b3f"/>${[0,1,2,3,4].map(i=>`<rect x="${10+i*48}" y="7" width="38" height="26" fill="#111"/>`).join('')}</g>
+${L(210,68,210,30,'RGB light bar','start')}${L(300,100,410,90,'Heat spreader','start')}${L(100,203,20,226,'Gold contacts (288 pins)','end')}${L(192,205,320,226,'Key notch','start')}${L(150,234,150,268,'Memory chips (under the spreader)','start')}`),
+does:'RAM (random-access memory) holds the programs and data the CPU is using right now. It is much faster than an SSD, but it forgets everything when the power goes off.',
+made:['Small PCB (memory stick, called a DIMM)','8–16 DRAM chips that store the data','PMIC — power chip on DDR5 sticks','SPD chip — tells the motherboard the speed and timings','Heat spreader and often an RGB light bar','Gold contacts and a notch so it fits only one way'],
+how:'Each bit is stored as a tiny electric charge in a capacitor that must be refreshed thousands of times per second. Capacity (GB) says how much fits; speed (MT/s) and timings (CL) say how fast it answers.',
+link:'Plugs into the DIMM slots next to the CPU and talks to the CPU\'s memory controller directly. Use two sticks in the right slots (usually A2 and B2) for dual-channel speed.',
+lap:'Laptops use shorter SO-DIMM sticks (262 pins for DDR5) or LPDDR memory soldered to the board, which cannot be upgraded. For gaming today 16 GB is the minimum and 32 GB is comfortable.',
+say:'"I upgraded from 16 to 32 gigs of RAM, and the game stopped stuttering."'});
+
+P.push({id:'gpu',sec:'tower',big:1,d:'U2',n:'Graphics card (GPU)',ipa:'/ˈɡræfɪks kɑːrd/ · /ˌdʒiː piː ˈjuː/',role:'Draws every frame of the game: thousands of small cores working in parallel.',con:['cpu','mobo','psu','cables','io','fans'],
+svg:S(760,380,`${SH(380,360,330)}
+<rect x="60" y="60" width="600" height="190" rx="16" fill="url(#blk)" stroke="#4a5158"/><path d="M80 66 H640" stroke="url(#rgb)" stroke-width="3"/>
+${fan(180,160,1.7)}${fan(360,160,1.7)}${fan(540,160,1.7)}
+<rect x="24" y="52" width="40" height="214" rx="3" fill="url(#aluH)"/>${[80,118,156,200].map((y,i)=>`<rect x="34" y="${y}" width="20" height="${i<3?26:18}" rx="2" fill="#111"/>`).join('')}
+<rect x="120" y="250" width="300" height="26" fill="#1d6b3f"/><rect x="130" y="256" width="280" height="18" fill="url(#pins)"/>
+<rect x="560" y="44" width="56" height="18" rx="3" fill="#111" stroke="#777"/>
+<g transform="translate(60 290)"><rect width="600" height="70" rx="6" fill="#1d6b3f"/><rect x="250" y="14" width="80" height="44" rx="3" fill="url(#die)"/>${[[150,14],[150,40],[350,14],[350,40],[200,14],[200,40]].map(([x,y],i)=>`<rect x="${i<4?(i<2?190:350):(i==4?140:400)}" y="${y}" width="40" height="18" fill="#111" stroke="#444"/>`).join('')}${Array.from({length:8},(_,i)=>`<rect x="${460+i*16}" y="20" width="12" height="12" fill="#4a5058"/>`).join('')}</g>
+${L(360,160,360,20,'Fans (axial)','start')}${L(44,100,10,30,'Display outputs (bracket)','start')}${L(270,264,200,302,'PCIe ×16 connector','end')}${L(588,52,700,30,'Power connector (12V-2x6)','start')}${L(640,120,700,120,'Shroud + heatsink inside','start')}${L(350,326,700,330,'GPU chip (die)','start')}${L(220,323,40,370,'VRAM chips (GDDR6/GDDR7)','start')}${L(530,316,700,370,'GPU power stages','start')}`),
+does:'The GPU (graphics processing unit) creates the images you see. For a game it calculates the colour of millions of pixels many times per second. It is the most important part for gaming performance.',
+made:['GPU chip — thousands of small cores (CUDA cores / stream processors), plus RT and Tensor/AI cores','VRAM — its own fast memory (8–24 GB of GDDR6 or GDDR7)','Its own VRM power stages','Large heatsink with heat pipes or a vapor chamber','Two or three fans and a plastic or metal shroud','Backplate, PCIe edge connector, power connector','Bracket with outputs: DisplayPort and HDMI'],
+how:'A CPU has a few very smart cores; a GPU has thousands of simple ones. Drawing a frame is the same small task repeated for every pixel, so thousands of cores working at once finish it fast. Frames per second (FPS) is how many complete images it makes each second.',
+link:'Plugs into the top PCIe ×16 slot (closest to the CPU). Takes extra power straight from the PSU through 8-pin or 12V-2x6 cables. Your monitor must be plugged into the graphics card, not the motherboard.',
+lap:'A laptop GPU is soldered next to the CPU and shares the same cooling system. The same name (e.g. "RTX 4070") is slower in a laptop because it is limited to far fewer watts (TGP).',
+say:'"I get about 120 FPS at 1440p with ray tracing off."'});
+
+P.push({id:'nvme',sec:'tower',d:'M2_1',n:'NVMe SSD (M.2)',ipa:'/ˌen viː em ˈiː/ · /ˌes es ˈdiː/',role:'The main storage: keeps Windows, games and files even with the power off.',con:['cpu','mobo','chipset','ram'],
+svg:S(440,220,`${SH(210,200,190)}
+<rect x="30" y="70" width="370" height="90" rx="6" fill="#18222c" stroke="#3a4a5c"/>
+<rect x="40" y="82" width="70" height="66" rx="3" fill="#111" stroke="#555"/><text x="75" y="120" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="10" fill="#8a929a">CTRL</text>
+<rect x="130" y="82" width="52" height="66" rx="3" fill="#202429" stroke="#555"/>
+<rect x="200" y="82" width="80" height="66" rx="3" fill="#111" stroke="#555"/><rect x="290" y="82" width="80" height="66" rx="3" fill="#111" stroke="#555"/>
+<rect x="398" y="80" width="18" height="70" fill="url(#pins)"/><rect x="398" y="94" width="18" height="6" fill="#08261d"/>
+<circle cx="26" cy="115" r="8" fill="none" stroke="#c9ced3" stroke-width="3"/>
+${L(75,82,60,30,'Controller','start')}${L(156,82,170,40,'DRAM cache','start')}${L(280,82,280,30,'NAND flash chips','start')}${L(407,140,410,190,'M.2 key (contacts)','end')}${L(26,123,40,200,'Screw notch','start')}`),
+does:'An NVMe SSD stores data on flash memory chips — no moving parts. It is the fastest normal storage: Windows starts in seconds and game levels load quickly.',
+made:['Small PCB in the M.2 2280 size (22 mm × 80 mm)','Controller — the SSD\'s own small processor','NAND flash chips that keep data without power','DRAM cache (on many models)','Edge connector with an M-key notch'],
+how:'Data is stored as electric charges trapped in billions of flash cells. Because it uses PCIe lanes (×4), a PCIe 4.0 drive can read about 7 GB per second — around 12 times faster than a SATA SSD.',
+link:'Screws into an M.2 slot on the motherboard, usually under a heatsink. The first slot is wired directly to the CPU.',
+lap:'Gaming laptops use exactly the same M.2 drives, so upgrading storage is easy; many have two M.2 slots.',
+say:'"Install your games on the NVMe drive, not on the hard drive."'});
+
+P.push({id:'sata',sec:'tower',d:'J_SATA',n:'SATA SSD (2.5-inch)',ipa:'/ˈseɪtə/',role:'An older, slower kind of SSD that connects with two cables.',con:['chipset','psu','cables'],
+svg:S(420,240,`${SH(190,222,150)}
+<rect x="50" y="40" width="260" height="170" rx="8" fill="url(#alu)" stroke="#7d858f"/><rect x="80" y="80" width="190" height="80" rx="4" fill="#20262c"/><text x="175" y="126" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="17" fill="#e8bd5f">SSD 1 TB</text>
+<rect x="310" y="70" width="18" height="40" fill="#111"/><rect x="310" y="130" width="18" height="60" fill="#111"/>
+<path d="M328 90 H380" stroke="#d92a2a" stroke-width="8"/><path d="M328 160 H390" stroke="#222" stroke-width="12"/>${[0,1,2,3].map(i=>`<path d="M330 ${152+i*5}H390" stroke="${['#ffd23f','#222','#222','#e03b2f'][i]}" stroke-width="2"/>`).join('')}
+${L(175,60,120,20,'Metal case','end')}${L(319,90,380,50,'SATA data port','start')}${L(319,160,380,200,'SATA power port','start')}`),
+does:'A 2.5-inch SATA SSD is flash storage in the shape of an old laptop hard drive. It is much faster than an HDD but slower than NVMe.',
+made:['Metal or plastic 2.5-inch case','PCB with a controller and NAND flash chips','SATA data port (7 pins) and SATA power port (15 pins)'],
+how:'The SATA III interface is limited to 6 Gbit/s, so these drives top out around 550 MB/s. That is still fine for a game library or as a second drive.',
+link:'A thin SATA cable goes to a SATA port on the motherboard (chipset); a SATA power cable comes from the PSU.',
+lap:'Some older or larger laptops have a 2.5-inch bay; most modern gaming laptops have only M.2 slots.',
+say:'"I use an old SATA SSD as a second drive for my games."'});
+
+P.push({id:'hdd',sec:'tower',d:'J_HDD',n:'Hard disk drive (HDD)',ipa:'/ˈhɑːrd dɪsk draɪv/',role:'Cheap, large but slow storage with spinning disks.',con:['chipset','psu','cables','case'],
+svg:S(420,280,`${SH(200,262,160)}
+<rect x="50" y="30" width="300" height="220" rx="12" fill="url(#alu)" stroke="#7d858f"/>
+<circle cx="170" cy="140" r="96" fill="#cfd4d8" stroke="#8a9198"/><circle cx="170" cy="140" r="96" fill="url(#aluH)" opacity=".35"/><circle cx="170" cy="140" r="18" fill="url(#alu)" stroke="#777"/>
+<path d="M320 220 L190 124" stroke="#4a5058" stroke-width="10" stroke-linecap="round"/><circle cx="320" cy="220" r="16" fill="#3a4047"/><rect x="180" y="116" width="16" height="10" rx="2" fill="#e8bd5f" transform="rotate(37 188 121)"/>
+<rect x="290" y="40" width="44" height="40" rx="4" fill="#2a2f35"/>
+${L(120,90,30,40,'Platter (magnetic disk)','end')}${L(170,140,100,270,'Spindle motor','start')}${L(260,176,380,190,'Actuator arm','start')}${L(188,121,250,20,'Read/write head','start')}${L(312,60,380,60,'Voice-coil magnet','start')}`),
+does:'An HDD stores data magnetically on spinning metal disks. It gives a lot of space for little money, but it is slow and fragile.',
+made:['Platters — aluminium or glass disks with a magnetic coating','Spindle motor (usually 5,400 or 7,200 rpm)','Actuator arm with read/write heads that float nanometres above the disk','Voice-coil magnet that moves the arm','Controller board on the bottom'],
+how:'The head changes or reads tiny magnetic areas while the platter spins under it. To find data the arm must physically move — that is why random access is about 100 times slower than an SSD.',
+link:'SATA data cable to the motherboard, SATA power from the PSU. Mounted in the drive cage with rubber grommets against vibration.',
+lap:'Gaming laptops no longer use HDDs; external USB hard drives are common for backups.',
+say:'"The hard drive is clicking — back up your files now."'});
+
+P.push({id:'psu',sec:'tower',big:1,d:'PS1',n:'Power supply unit (PSU)',ipa:'/ˌpiː es ˈjuː/',role:'Turns wall electricity into safe low DC voltages for every part.',con:['mobo','vrm','gpu','cables','sata','hdd'],
+svg:S(760,330,`${SH(300,312,250)}
+<rect x="60" y="60" width="440" height="230" rx="10" fill="url(#blk)" stroke="#555"/>
+<g transform="translate(60 60)" opacity=".98"><rect x="10" y="10" width="200" height="210" rx="6" fill="#0d1012"/>${fan(110,115,1.95)}<circle cx="110" cy="115" r="92" fill="none" stroke="#555" stroke-width="2"/>${[30,60,90,120,150,180].map(y=>`<path d="M${110-Math.sqrt(Math.max(0,8464-(y+10-115)**2))} ${y+10} H${110+Math.sqrt(Math.max(0,8464-(y+10-115)**2))}" stroke="#666" stroke-width="1.5"/>`).join('')}</g>
+<rect x="300" y="84" width="180" height="180" rx="6" fill="#0f1215" stroke="#333"/>
+<rect x="318" y="100" width="70" height="40" rx="3" fill="#2a3a5a"/><rect x="400" y="100" width="64" height="70" rx="4" fill="#2a2f35"/><circle cx="350" cy="190" r="22" fill="#20262c" stroke="#777"/><circle cx="420" cy="214" r="16" fill="#1d6b3f"/><circle cx="440" cy="214" r="16" fill="#1d6b3f"/><rect x="320" y="226" width="60" height="26" fill="url(#gun)"/>
+<rect x="500" y="90" width="40" height="180" rx="4" fill="#1d2126"/>${[0,1,2,3,4,5].map(i=>`<rect x="508" y="${100+i*28}" width="24" height="18" rx="2" fill="#0a0c0e" stroke="#555"/>`).join('')}
+<rect x="20" y="130" width="40" height="40" rx="4" fill="#111" stroke="#777"/><rect x="28" y="140" width="24" height="20" rx="2" fill="#333"/><rect x="24" y="190" width="30" height="18" rx="3" fill="#d92a2a"/>
+<text x="250" y="48" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="18" fill="#e8bd5f">850 W · 80 PLUS GOLD · fully modular</text>
+${L(170,175,170,26,'Fan (135 mm)','start')}${L(40,150,10,110,'AC input (C14 socket)','start')}${L(39,199,10,240,'Power switch','start')}${L(353,120,600,30,'Transformer','start')}${L(432,135,600,80,'Primary heatsink / MOSFETs','start')}${L(350,190,600,140,'Bulk capacitor','start')}${L(430,214,600,190,'Output filter caps','start')}${L(520,180,600,240,'Modular cable ports','start')}${L(350,239,300,312,'Secondary rectifiers','start')}`),
+does:'The PSU takes 230 V AC from the wall socket and converts it into 12 V, 5 V and 3.3 V DC. It protects the computer from short circuits and power surges.',
+made:['Metal box with a fan','AC input socket and an on/off switch','EMI filter and bridge rectifier (AC becomes DC)','Big bulk capacitor','Switching transistors (MOSFETs) and a high-frequency transformer','Output rectifiers and filter capacitors','Cables or modular ports: 24-pin ATX, 8-pin EPS, PCIe / 12V-2x6, SATA'],
+how:'Wattage (e.g. 850 W) is the maximum it can deliver, not what it always uses. The 80 PLUS rating shows efficiency: a Gold unit wastes only about 10% as heat. A good rule: choose a PSU with 30–40% headroom above your system\'s real power draw.',
+link:'Sits in the basement of the case. Sends power through cables to the motherboard (24-pin), CPU (8-pin EPS), graphics card (PCIe 8-pin or 12V-2x6) and drives (SATA power).',
+lap:'A laptop has no internal PSU: the external power adapter (power brick) does the AC-to-DC job, and the mainboard converts its ~20 V into the voltages it needs.',
+say:'"A cheap PSU can kill your whole PC — don\'t save money on it."'});
+
+P.push({id:'cables',sec:'tower',d:'J1–J6',n:'Power cables and connectors',ipa:'/ˈkeɪblz/ · /kəˈnektərz/',role:'Carry power from the PSU to each component; each plug fits only one place.',con:['psu','mobo','vrm','gpu','sata','hdd'],
+svg:S(460,280,`
+<g transform="translate(30 30)"><rect width="70" height="150" rx="5" fill="#15181b" stroke="#777"/>${Array.from({length:24},(_,i)=>`<rect x="${8+(i%2)*30}" y="${8+Math.floor(i/2)*11.5}" width="24" height="8" rx="2" fill="#2d3238"/>`).join('')}</g>
+<g transform="translate(140 30)"><rect width="70" height="50" rx="5" fill="#15181b" stroke="#777"/>${Array.from({length:8},(_,i)=>`<rect x="${8+(i%4)*14}" y="${8+Math.floor(i/4)*18}" width="10" height="14" rx="2" fill="#2d3238"/>`).join('')}</g>
+<g transform="translate(140 110)"><rect width="70" height="50" rx="5" fill="#15181b" stroke="#777"/>${Array.from({length:8},(_,i)=>`<rect x="${8+(i%4)*14}" y="${8+Math.floor(i/4)*18}" width="10" height="14" rx="${i%2?5:2}" fill="#2d3238"/>`).join('')}</g>
+<g transform="translate(250 30)"><rect width="130" height="44" rx="5" fill="#15181b" stroke="#777"/>${Array.from({length:12},(_,i)=>`<rect x="${8+(i%6)*20}" y="${8+Math.floor(i/6)*14}" width="14" height="10" rx="2" fill="#2d3238"/>`).join('')}<rect x="20" y="-10" width="90" height="8" fill="#2d3238"/></g>
+<g transform="translate(250 120)"><path d="M0 0 H120 V24 H8 L0 16 Z" fill="#15181b" stroke="#777"/>${Array.from({length:5},(_,i)=>`<path d="M${140} ${4+i*4}" />`).join('')}</g>
+${L(65,180,40,214,'24-pin ATX (motherboard)','start')}${L(175,80,240,214,'8-pin EPS (CPU)','start')}${L(175,160,240,244,'8-pin PCIe (GPU)','start')}${L(315,74,400,100,'12V-2x6 (new GPUs)','end')}${L(310,144,400,180,'SATA power (drives)','end')}`),
+does:'These cables bring power from the PSU to each part. Every connector has a different shape, so you cannot plug it in the wrong place by accident (if you don\'t force it).',
+made:['24-pin ATX — main power for the motherboard','8-pin EPS (4+4) — power for the CPU through the VRM','8-pin PCIe (6+2) — older graphics card power, 150 W each','12V-2x6 (successor of 12VHPWR) — one connector up to 600 W for modern GPUs','SATA power — for SSDs, HDDs and some RGB/fan hubs','Molex — old 4-pin connector, rarely used now'],
+how:'Yellow wires carry 12 V, red 5 V, orange 3.3 V, black is ground. Push every connector in until it clicks — a loose GPU power plug can overheat and melt.',
+link:'From the PSU (often through the back of the motherboard tray) to the motherboard, CPU, graphics card and drives.',
+lap:'Inside a laptop power runs through the mainboard; there is only the battery connector and the DC-in cable.',
+say:'"Make sure the 12V-2x6 connector is fully seated."'});
+
+P.push({id:'fans',sec:'tower',d:'FAN1–4',n:'Case fans and airflow',ipa:'/ˈerfloʊ/',role:'Move air through the case: cool air in at the front, hot air out at the back and top.',con:['case','mobo','cooler','gpu'],
+svg:S(440,270,`
+<rect x="40" y="30" width="360" height="220" rx="10" fill="#0f1316" stroke="#5b636a"/>
+${fan(350,90,.75)}${fan(350,190,.75)}<rect x="44" y="60" width="14" height="80" fill="#1d2126"/>
+<path d="M430 90 H392 M430 190 H392" stroke="#5fe0ff" stroke-width="4" marker-end="url(#ar)"/>
+<path d="M300 140 C240 140 200 110 150 100 C110 92 80 96 60 100" stroke="#5fe0ff" stroke-width="3" fill="none" stroke-dasharray="6 6"/>
+<path d="M60 100 H12" stroke="#ff9a5a" stroke-width="4" marker-end="url(#arG)"/>
+<path d="M150 40 V8 M220 40 V8" stroke="#ff9a5a" stroke-width="4" marker-end="url(#arG)"/>
+<g transform="translate(110 200)"><circle r="26" fill="#15181b"/><circle r="22" fill="none" stroke="#777"/><rect x="40" y="-6" width="70" height="12" rx="3" fill="#111"/><path d="M50 -6 v12 M60 -6 v12 M70 -6 v12 M80 -6 v12" stroke="#e8bd5f"/></g>
+${L(380,90,440,50,'Front intake fans','start')}${L(52,100,30,170,'Rear exhaust fan','end')}${L(185,8,250,10,'Top exhaust (hot air rises)','start')}${L(190,200,240,240,'4-pin PWM fan connector','start')}`),
+does:'Case fans create airflow: a steady stream of cool air that passes over the hot parts and leaves the case. Good airflow keeps the CPU and GPU cool and quiet.',
+made:['Frame, hub with a small motor and 7–9 blades','Bearing (sleeve, ball or fluid-dynamic)','3-pin (voltage control) or 4-pin PWM connector','Often an RGB/ARGB light ring','Dust filters on the intake side'],
+how:'Fan size (120 or 140 mm) and speed (rpm) decide how much air moves (CFM). Usual layout: intake at the front and bottom, exhaust at the rear and top. A bit more intake than exhaust (positive pressure) means less dust.',
+link:'Fans plug into SYS_FAN headers on the motherboard or into a fan hub; the motherboard changes their speed with temperature (fan curve).',
+lap:'Laptops use blower fans: air enters from the bottom, the fan spins it sideways through a fin stack and out of the rear vents. Never block the bottom vents (for example, with a blanket).',
+say:'"I set a custom fan curve so the PC is quiet at idle."'});
+
+P.push({id:'case',sec:'tower',d:'CASE',n:'Case (chassis)',ipa:'/keɪs/ · /ˈtʃæsi/',role:'The box that holds, protects and cools all the parts.',con:['fans','front','mobo','psu','hdd'],
+svg:S(440,280,`${SH(210,262,170)}
+<path d="M80 40 L330 40 L360 60 L360 250 L80 250 Z" fill="url(#gun)" stroke="#111"/>
+<rect x="96" y="56" width="248" height="180" rx="6" fill="#0f1316"/><rect x="96" y="56" width="248" height="180" rx="6" fill="url(#glass)" opacity=".6"/>
+<path d="M110 70 L180 70 L110 140 Z" fill="#fff" opacity=".07"/>
+<rect x="96" y="190" width="248" height="46" fill="#1a1e22"/><rect x="290" y="70" width="40" height="110" fill="url(#mesh)" opacity=".7"/>
+<rect x="110" y="70" width="140" height="110" rx="3" fill="none" stroke="#3a4a44" stroke-dasharray="4 4"/>
+${[96,344].map(x=>`<circle cx="${x}" cy="56" r="5" fill="#777"/>`).join('')}<circle cx="344" cy="236" r="5" fill="#777"/>
+<rect x="80" y="250" width="20" height="10" fill="#111"/><rect x="340" y="250" width="20" height="10" fill="#111"/>
+${L(200,100,40,30,'Tempered glass side panel','end')}${L(310,120,400,80,'Front mesh (intake)','start')}${L(220,213,400,220,'PSU shroud (basement)','start')}${L(180,125,40,140,'Motherboard tray','end')}${L(90,255,40,270,'Rubber feet','end')}`),
+description:'',
+does:'The case holds all the components in the right places, protects them from dust and knocks, and guides the airflow. It also gives you the front ports and the power button.',
+made:['Steel frame and motherboard tray','Side panels (often tempered glass on one side)','Front panel with mesh, dust filters and I/O','Mounts for fans, radiators, drives and the PSU','PSU shroud (basement) and cable-management holes'],
+how:'Sizes: full tower, mid tower (ATX), mini tower (micro-ATX) and small form factor (mini-ITX). Cables go behind the motherboard tray, so the inside looks clean and air flows freely.',
+link:'Front-panel cables (power button, USB, audio) plug into headers on the motherboard.',
+lap:'In a laptop the case is called the chassis: a top cover (lid), a palm-rest (top case) with the keyboard, and a bottom cover with vents.',
+say:'"This mid-tower case has great airflow thanks to the mesh front."'});
+
+P.push({id:'io',sec:'tower',big:1,d:'J_IO',n:'Ports and connectors (I/O)',ipa:'/ˌaɪ ˈoʊ/ · /pɔːrts/',role:'All the sockets for monitors, keyboards, network, audio and drives.',con:['mobo','gpu','chipset','cpu'],
+svg:S(760,300,`
+<rect x="40" y="40" width="680" height="120" rx="8" fill="#1b1f23" stroke="#555"/>
+${[[60,'#2e70ff','USB-A 5 Gb/s'],[110,'#d92a2a','USB-A 10 Gb/s']].map(([x,c])=>`<rect x="${x}" y="60" width="36" height="22" rx="2" fill="#111" stroke="#999"/><rect x="${x+4}" y="64" width="28" height="7" fill="${c}"/>`).join('')}
+<rect x="170" y="62" width="34" height="14" rx="7" fill="#111" stroke="#999"/>
+<rect x="230" y="58" width="42" height="34" rx="3" fill="#111" stroke="#999"/><rect x="238" y="62" width="26" height="18" fill="#2a2f35"/><rect x="244" y="88" width="14" height="4" fill="#5fe08a"/>
+<path d="M300 62 H346 L342 84 H304 Z" fill="#111" stroke="#999"/>
+<path d="M370 62 H418 V84 H376 L370 78 Z" fill="#111" stroke="#999"/>
+${[[460,'#5fe08a'],[490,'#4fa3ff'],[520,'#ff7ab8']].map(([x,c])=>`<circle cx="${x}" cy="72" r="10" fill="#111" stroke="${c}" stroke-width="3"/>`).join('')}
+<rect x="560" y="60" width="16" height="30" rx="2" fill="#c9a44c"/><rect x="590" y="60" width="16" height="30" rx="2" fill="#c9a44c"/>
+<rect x="640" y="62" width="50" height="26" rx="4" fill="#e8bd5f"/><text x="665" y="80" text-anchor="middle" font-size="10" font-weight="700" fill="#2b2006">FLASH</text>
+${L(78,82,60,200,'USB-A','start')}${L(187,76,150,230,'USB-C','start')}${L(251,92,250,200,'Ethernet (RJ45)','start')}${L(323,84,330,250,'HDMI','start')}${L(394,84,400,210,'DisplayPort','start')}${L(490,82,470,260,'Audio jacks (in, out, mic)','start')}${L(583,90,580,200,'Wi-Fi antenna','start')}${L(665,88,640,240,'BIOS flashback','start')}`),
+does:'Ports connect the computer to the outside world: monitors, keyboard and mouse, headphones, network, flash drives. The rear I/O is on the motherboard; the display outputs that matter for gaming are on the graphics card.',
+made:['USB-A (rectangle) — keyboards, mice, flash drives; colour shows speed (blue 5 Gb/s, red/teal 10–20 Gb/s)','USB-C (oval, reversible) — fast data, video and charging on many devices','Ethernet RJ45 — wired network, 1–2.5 Gb/s','HDMI and DisplayPort — video to monitors and TVs','3.5 mm audio jacks: green = speakers/headphones, pink = microphone, blue = line in','Wi-Fi antenna connectors','Internal: SATA ports, fan headers, USB headers, front-panel header'],
+how:'USB carries data and power; the USB version (2.0, 3.2, USB4) decides the speed. DisplayPort is the usual choice for high-refresh gaming monitors; HDMI 2.1 is used for TVs and consoles.',
+link:'Rear ports come from the CPU and the chipset through the motherboard. Video outputs on the motherboard work only with the CPU\'s integrated graphics — with a graphics card, use the card\'s outputs.',
+lap:'A gaming laptop has these on its sides and back: USB-A, USB-C/Thunderbolt, HDMI, Ethernet, audio jack and a DC-in power jack.',
+say:'"Plug the monitor into the graphics card, not into the motherboard."'});
+
+P.push({id:'front',sec:'tower',d:'SW1',n:'Front panel and power button',ipa:'/frʌnt ˈpænl/',role:'Your buttons and quick ports on the case, wired to the motherboard.',con:['mobo','case','chipset'],
+svg:S(420,240,`
+<rect x="40" y="40" width="340" height="80" rx="10" fill="url(#gun)" stroke="#111"/>
+<circle cx="90" cy="80" r="20" fill="#111" stroke="#5fe0ff" stroke-width="3"/><path d="M90 68 V80 M80 72 A13 13 0 1 0 100 72" stroke="#5fe0ff" stroke-width="2.5" fill="none"/>
+<rect x="140" y="70" width="32" height="18" rx="2" fill="#111" stroke="#999"/><rect x="144" y="74" width="24" height="6" fill="#2e70ff"/><rect x="186" y="70" width="32" height="18" rx="2" fill="#111" stroke="#999"/><rect x="190" y="74" width="24" height="6" fill="#2e70ff"/>
+<rect x="234" y="72" width="28" height="14" rx="7" fill="#111" stroke="#999"/><circle cx="290" cy="80" r="8" fill="#111" stroke="#bbb"/><rect x="318" y="72" width="20" height="16" rx="4" fill="#111" stroke="#bbb"/>
+<g transform="translate(110 150)"><rect width="140" height="40" rx="3" fill="#15181b" stroke="#777"/>${Array.from({length:10},(_,i)=>`<rect x="${10+(i%5)*24}" y="${8+Math.floor(i/5)*14}" width="14" height="10" fill="#c9a44c"/>`).join('')}</g>
+${L(90,60,60,20,'Power button','end')}${L(170,80,190,24,'USB ports','start')}${L(250,79,270,24,'USB-C','start')}${L(290,80,330,128,'Audio combo jack','start')}${L(328,80,380,100,'Reset / RGB button','start')}${L(180,190,180,228,'Front-panel header on the motherboard','start')}`),
+does:'The front panel gives you the power button, the reset button, front USB ports and the headphone jack. Its cables connect to small headers on the motherboard.',
+made:['Power and reset switches','Power LED and drive activity LED','Front USB-A and USB-C ports','Audio combo jack','Thin cables: F_PANEL (PWR_SW, RESET, LEDs), USB 3.0 header, USB-C header, HD_AUDIO'],
+how:'The power button is just a momentary switch: pressing it shorts two pins on the motherboard for a moment, and the motherboard decides to turn on. Holding it for 4 seconds forces a shutdown.',
+link:'Small connectors on the bottom edge of the motherboard (front-panel header, USB headers, HD audio).',
+lap:'On a laptop the power button is in the keyboard area or on the side, and goes straight to the mainboard.',
+say:'"Check the manual to see where the front-panel pins go."'});
+
+/* ===== LAPTOP ===== */
+P.push({id:'lmobo',sec:'laptop',d:'PCB2',n:'Laptop mainboard',ipa:'/ˈmeɪnbɔːrd/',role:'A custom-shaped board with the CPU, GPU and most chips soldered on.',con:['cpu','gpu','ram','nvme','wifi','battery','charger','lcool','display','keyboard','lio'],
+svg:S(460,280,`
+<path d="M30 40 H430 V200 H340 V230 H120 V200 H30 Z" fill="#141c24" stroke="#33414f"/>
+<rect x="120" y="70" width="70" height="70" rx="3" fill="#1d6b3f"/><rect x="134" y="84" width="42" height="42" fill="url(#die)"/>
+<rect x="220" y="60" width="96" height="96" rx="3" fill="#1d6b3f"/><rect x="244" y="84" width="48" height="48" fill="url(#die)"/>${[[224,64],[294,64],[224,136],[294,136]].map(([x,y])=>`<rect x="${x}" y="${y}" width="18" height="16" fill="#111"/>`).join('')}
+${Array.from({length:6},(_,i)=>`<rect x="${340+(i%2)*30}" y="${60+Math.floor(i/2)*26}" width="20" height="18" rx="2" fill="#3a4047"/>`).join('')}
+<rect x="40" y="160" width="60" height="30" fill="#18222c" stroke="#556"/><rect x="200" y="170" width="70" height="20" fill="#e7c86a"/><rect x="40" y="60" width="40" height="24" rx="3" fill="#111" stroke="#888"/>
+<rect x="300" y="168" width="20" height="14" fill="#111"/><rect x="200" y="206" width="60" height="14" fill="#111" stroke="#888"/>
+${L(155,105,90,14,'CPU (soldered, BGA)','end')}${L(268,108,330,14,'GPU die','start')}${L(304,72,420,40,'VRAM','start')}${L(360,90,440,110,'Power stages (VRM)','start')}${L(70,175,40,250,'M.2 / Wi-Fi area','start')}${L(235,180,250,250,'Keyboard connector','start')}${L(230,213,150,268,'Battery connector','end')}${L(60,72,10,110,'Port / DC-in','end')}`),
+does:'The mainboard of a laptop does the same job as a desktop motherboard but is made to fit one specific model. Most parts are soldered directly onto it.',
+made:['Multi-layer PCB in a custom shape around the battery and fans','CPU and GPU soldered as BGA chips','VRAM chips around the GPU','VRM power stages for CPU and GPU','Embedded controller (EC) — controls the keyboard, fans, battery and power button','M.2 slots, SO-DIMM slots, connectors for the battery, display, keyboard, trackpad'],
+how:'Space is tiny, so the board is packed and parts sit on both sides. The embedded controller is always awake, even when the laptop is off — that is how it charges the battery and wakes when you press the power button.',
+link:'Everything inside the laptop plugs into it with small flat cables (FPC) or slots.',
+lap:'Because the CPU and GPU are soldered, you choose them when you buy the laptop; later you can usually upgrade only the RAM (if it is SO-DIMM), the SSD and the Wi-Fi card.',
+say:'"The mainboard failed, and it costs almost as much as a new laptop."'});
+
+P.push({id:'lcool',sec:'laptop',big:1,d:'HS2',n:'Laptop cooling system',ipa:'/ˈkuːlɪŋ ˈsɪstəm/',role:'Heat pipes and blower fans that carry heat from the CPU and GPU out of the vents.',con:['cpu','gpu','lmobo','chassis'],
+svg:S(760,330,`
+<rect x="30" y="30" width="700" height="280" rx="24" fill="#14181b" stroke="#3a4047"/>
+<rect x="70" y="36" width="220" height="40" fill="url(#fins)"/><rect x="470" y="36" width="220" height="40" fill="url(#fins)"/>
+<path d="M200 130 C190 70 70 70 70 150 C70 230 200 250 250 200 L270 150 Z" fill="#1d2126" stroke="#3a4047"/>${fan(180,150,1.45)}
+<path d="M560 130 C570 70 690 70 690 150 C690 230 560 250 510 200 L490 150 Z" fill="#1d2126" stroke="#3a4047"/>${fan(580,150,1.45)}
+<rect x="290" y="150" width="90" height="90" rx="6" fill="url(#cu)"/><rect x="390" y="130" width="120" height="120" rx="6" fill="url(#cu)"/>
+${[[310,150,200,76],[340,150,250,76],[360,152,520,76],[420,130,370,76],[460,130,600,76],[490,130,650,76]].map(([a,b,c,d])=>`<path d="M${a} ${b} C${a} ${(b+d)/2} ${c} ${(b+d)/2+16} ${c} ${d}" stroke="#a95a22" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M${a} ${b} C${a} ${(b+d)/2} ${c} ${(b+d)/2+16} ${c} ${d}" stroke="#f0b27a" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}
+<path d="M180 36 V6 M580 36 V6" stroke="#ff9a5a" stroke-width="4" marker-end="url(#arG)"/><path d="M180 330 V300" stroke="#5fe0ff" stroke-width="4" marker-end="url(#ar)"/>
+<rect x="300" y="262" width="60" height="22" rx="3" fill="#7b838a"/><rect x="306" y="266" width="48" height="14" fill="#c9ced3"/>
+${L(335,195,250,316,'CPU cold plate','end')}${L(450,190,560,316,'GPU cold plate (vapor chamber)','start')}${L(345,110,350,10,'Copper heat pipes','start')}${L(110,150,20,150,'Blower fan','end')}${L(640,56,700,10,'Fin stack (radiator)','start')}${L(580,6,620,-16,'Hot air out of the back','start')}${L(180,320,100,330,'Cool air in from the bottom','end')}${L(330,273,420,316,'Thermal pad','start')}`),
+does:'The cooling system moves heat from the CPU and GPU to the outside. In a gaming laptop it is one shared system for both chips, and it decides how fast the laptop can run.',
+made:['Copper cold plates (or a vapor chamber) pressed onto the CPU and GPU','Thermal paste or liquid metal on the dies','Thermal pads on the VRAM and VRMs','4–7 flat copper heat pipes','Two (sometimes three) blower fans','Thin copper or aluminium fin stacks at the vents'],
+how:'Heat pipes carry heat to the fin stacks; the blowers push air through the fins and out of the rear and side vents. If the cooling cannot keep up, the chips reduce their speed — this is called thermal throttling.',
+link:'Screwed over the CPU and GPU on the mainboard; the fans plug into small headers on the board, controlled by the embedded controller.',
+lap:'Keep it working: use the laptop on a hard surface, clean the fins from dust once or twice a year, and use a cooling pad for long gaming sessions.',
+say:'"My laptop throttles because the fans are full of dust."'});
+
+P.push({id:'battery',sec:'laptop',d:'BT2',n:'Laptop battery',ipa:'/ˈbætəri/',role:'Rechargeable lithium-ion pack that powers the laptop without a cable.',con:['lmobo','charger'],
+svg:S(460,260,`${SH(220,240,190)}
+<rect x="30" y="40" width="390" height="180" rx="12" fill="#1f2a38" stroke="#3a4a5c"/>
+${[0,1,2,3].map(i=>`<rect x="${44+i*92}" y="54" width="82" height="152" rx="8" fill="url(#cell)" stroke="#475a70"/><text x="${85+i*92}" y="136" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" fill="#9fb3c8">3.85 V</text>`).join('')}
+<rect x="180" y="20" width="80" height="22" rx="3" fill="#18222c" stroke="#556"/><rect x="190" y="24" width="60" height="14" fill="#1d6b3f"/>
+<rect x="260" y="14" width="40" height="18" rx="2" fill="#111" stroke="#888"/>
+${L(85,90,40,24,'Li-ion polymer cell','end')}${L(220,31,170,10,'BMS board','end')}${L(280,23,340,10,'Connector to mainboard','start')}${L(220,210,220,250,'Pack: 4 cells in series, ~90 Wh','start')}`),
+does:'The battery stores energy so the laptop can work without being plugged in. In a gaming laptop it lasts only about 1 hour in games, but 4–8 hours for light work.',
+made:['Lithium-ion polymer cells (often 4 in series, 15.4 V total)','BMS — battery management system board: protects from overcharging, overheating and short circuits','Plastic frame and a flat cable with a connector'],
+how:'Capacity is measured in watt-hours (Wh); 90 Wh means it can give 90 watts for one hour. Airlines allow batteries up to 100 Wh in hand luggage, so most big laptops stay just under it. Every full charge cycle wears the cells a little.',
+link:'Plugs into the mainboard with one connector. The charging circuit on the mainboard charges it from the power adapter.',
+lap:'Battery life tip: many laptops let you limit charging to 60–80% in their control app — the battery lasts more years. A swollen battery (lifting the touchpad or bottom cover) is dangerous: stop using it and replace it.',
+say:'"The battery drains in an hour when I game without the charger."'});
+
+P.push({id:'charger',sec:'laptop',d:'J_DC',n:'Power adapter and DC-in port',ipa:'/ˈpaʊər əˈdæptər/',role:'The "power brick": the laptop\'s external power supply.',con:['battery','lmobo'],
+svg:S(440,240,`${SH(170,220,120)}
+<rect x="60" y="70" width="200" height="110" rx="14" fill="url(#blk)" stroke="#555"/><text x="160" y="130" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="20" fill="#e8bd5f">240 W</text><text x="160" y="150" text-anchor="middle" font-size="11" fill="#a9c6b8">IN 100–240 V AC · OUT 20 V ⎓ 12 A</text>
+<path d="M60 125 C20 125 20 60 10 40" stroke="#111" stroke-width="10" fill="none"/><path d="M260 125 C330 125 340 100 360 100" stroke="#111" stroke-width="8" fill="none"/>
+<rect x="356" y="90" width="40" height="20" rx="4" fill="#2a2f35"/><circle cx="400" cy="100" r="7" fill="#e8bd5f"/>
+<rect x="330" y="160" width="60" height="26" rx="10" fill="#111" stroke="#888"/>
+${L(160,80,160,40,'Power brick (AC → DC)','start')}${L(20,70,40,20,'Mains cable','start')}${L(396,100,400,60,'Barrel plug','end')}${L(360,173,320,226,'USB-C (charging on the go)','start')}`),
+does:'The adapter changes 230 V AC from the wall into about 20 V DC for the laptop. Gaming laptops need big adapters (180–330 W) because the CPU and GPU together use a lot of power.',
+made:['Mains cable and plug','Switching power supply inside the brick','DC cable with a barrel plug or a USB-C plug','DC-in port on the laptop'],
+how:'With the adapter connected, the laptop runs at full power and charges the battery. On battery only, it limits the GPU and CPU to save energy, so games run slower.',
+link:'Plugs into the DC-in port, usually on the back. Many laptops can also charge through USB-C with Power Delivery (up to 100 W or more) — enough for work, not for full gaming.',
+lap:'Always use the original adapter or one with the same voltage and enough watts.',
+say:'"Plug in the charger before you play, otherwise the GPU runs at half speed."'});
+
+P.push({id:'display',sec:'laptop',big:1,d:'LCD1',n:'Display panel',ipa:'/dɪˈspleɪ ˈpænl/',role:'The built-in screen: shows the GPU\'s frames, connected through the hinge.',con:['gpu','lmobo','chassis'],
+svg:S(760,330,`
+<rect x="60" y="30" width="420" height="270" rx="14" fill="#14181b" stroke="#3a4047"/><rect x="76" y="46" width="388" height="230" rx="4" fill="url(#glass)"/>
+<circle cx="270" cy="38" r="4" fill="#3a4a5c"/><rect x="90" y="292" width="60" height="16" rx="4" fill="url(#aluH)"/><rect x="390" y="292" width="60" height="16" rx="4" fill="url(#aluH)"/>
+<path d="M270 300 V320 H300" stroke="#e7c86a" stroke-width="6" fill="none"/>
+<g transform="translate(520 40)">${[['Backlight (LED + light guide)','#f6f1d9'],['Polarizer','#9fb3c8'],['TFT layer (transistors)','#5a6a86'],['Liquid crystal','#8fd0c0'],['Colour filter (R G B)','url(#rgb)'],['Polarizer','#9fb3c8'],['Cover glass','#dff1ff']].map(([t,c],i)=>`<path d="M${i*10} ${230-i*30} L${150+i*10} ${230-i*30} L${190+i*10} ${200-i*30} L${40+i*10} ${200-i*30} Z" fill="${c}" opacity=".9" stroke="#08261d"/>`).join('')}</g>
+${L(270,40,200,14,'Webcam + microphones','end')}${L(120,300,60,320,'Hinge','end')}${L(290,320,330,326,'eDP cable','start')}${L(560,262,700,300,'Backlight','start')}${L(600,203,720,220,'TFT layer','start')}${L(620,173,720,180,'Liquid crystal','start')}${L(630,143,720,140,'Colour filter (RGB)','start')}${L(650,83,720,70,'Cover glass','start')}${L(270,160,340,160,'Screen: 16″, 2560×1600, 240 Hz','start')}`),
+does:'The display shows the image. For gaming, the important numbers are resolution, refresh rate (Hz) and response time.',
+made:['LCD (IPS) panel or OLED panel','Backlight with LEDs (not needed in OLED)','Layers: polarizers, thin-film transistors (TFT), liquid crystals, colour filters','Display bezel with webcam and microphones','eDP cable through the hinge to the mainboard','Hinges and the lid (top cover)'],
+how:'Every pixel has three sub-pixels: red, green and blue. In an LCD, liquid crystals twist to let more or less backlight through. Refresh rate is how many times per second the picture updates: 60 Hz for office work, 144–240 Hz for smooth gaming. G-Sync / FreeSync match it to the GPU\'s FPS to stop screen tearing.',
+link:'The eDP (embedded DisplayPort) cable runs from the mainboard through a hinge to the panel. In many gaming laptops a MUX switch lets the GPU drive the screen directly for higher FPS.',
+lap:'Desktop monitors work the same way but connect with a DisplayPort or HDMI cable to the graphics card.',
+say:'"I play on a 240 hertz panel with G-Sync turned on."'});
+
+P.push({id:'keyboard',sec:'laptop',d:'KB1',n:'Keyboard and trackpad',ipa:'/ˈkiːbɔːrd/ · /ˈtrækpæd/',role:'Input devices built into the top case, connected by flat ribbon cables.',con:['lmobo','chassis'],
+svg:S(460,270,`
+<rect x="30" y="30" width="400" height="230" rx="18" fill="url(#gun)"/>
+<rect x="50" y="46" width="360" height="110" rx="6" fill="url(#keys)"/>
+<rect x="150" y="172" width="160" height="76" rx="8" fill="#2a2f35" stroke="#555"/>
+<g transform="translate(60 190)"><rect width="60" height="22" rx="4" fill="#25292f"/><path d="M6 6 h48" stroke="#5fe0ff" opacity=".6"/></g>
+<rect x="320" y="180" width="90" height="18" rx="3" fill="#e7c86a"/><rect x="320" y="208" width="70" height="14" rx="3" fill="#e7c86a"/>
+${L(120,90,60,14,'Keys (switches + keycaps)','end')}${L(230,210,230,280,'Precision trackpad (glass)','start')}${L(365,189,450,180,'Keyboard ribbon cable','start')}${L(355,215,450,230,'Trackpad cable','start')}${L(90,201,40,250,'RGB backlight','end')}`),
+does:'The keyboard and trackpad are how you control the laptop without external devices. In a gaming laptop the keyboard usually has RGB backlight and anti-ghosting.',
+made:['Keycaps on top of scissor or low-profile mechanical switches','Membrane or switch matrix under the keys','Backlight LEDs and a light-guide sheet','Trackpad: glass surface, touch sensor (capacitive), click mechanism','Flat ribbon cables (FPC) to the mainboard'],
+how:'The keyboard is a grid (matrix) of wires; pressing a key connects one row and one column, and the controller finds which key it was. N-key rollover means many keys pressed at once all register — important in games.',
+link:'Ribbon cables go from the top case to connectors on the mainboard. The power button is often part of the keyboard.',
+lap:'Desktop keyboards and mice connect by USB or wirelessly (2.4 GHz dongle or Bluetooth).',
+say:'"The W key is sticking — I need to clean under the keycap."'});
+
+P.push({id:'wifi',sec:'laptop',d:'U_WLAN',n:'Wi-Fi and Bluetooth card',ipa:'/ˈwaɪ faɪ/ · /ˈbluːtuːθ/',role:'Wireless network and Bluetooth, on a tiny M.2 card with antennas.',con:['lmobo','cpu','display'],
+svg:S(420,240,`
+<rect x="80" y="60" width="200" height="120" rx="4" fill="#18222c" stroke="#556"/><rect x="100" y="76" width="120" height="88" fill="#d9d9d9"/><text x="160" y="124" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" fill="#444">Wi-Fi 6E + BT 5.3</text>
+<rect x="278" y="72" width="18" height="96" fill="url(#pins)"/><circle cx="70" cy="120" r="8" fill="none" stroke="#c9ced3" stroke-width="3"/>
+<circle cx="245" cy="90" r="9" fill="#c9a44c"/><circle cx="245" cy="140" r="9" fill="#c9a44c"/>
+<path d="M245 90 C240 40 200 30 150 20" stroke="#111" stroke-width="4" fill="none"/><path d="M245 140 C270 200 330 210 380 200" stroke="#ddd" stroke-width="4" fill="none"/>
+${L(160,100,40,30,'Wireless chip under the shield','end')}${L(245,90,320,40,'Antenna connectors','start')}${L(287,160,350,150,'M.2 key E','start')}${L(360,203,380,240,'Antenna cables (to the lid)','end')}`),
+does:'This small card gives the computer Wi-Fi and Bluetooth (for wireless headphones, controllers, mice).',
+made:['M.2 2230 card (22 × 30 mm) with a key-E connector','Wireless chip under a metal shield','Two antenna connectors (main and aux)','Antenna cables running to antennas in the lid or chassis'],
+how:'Newer standards are faster and less crowded: Wi-Fi 6 (2.4 and 5 GHz), Wi-Fi 6E adds 6 GHz, Wi-Fi 7 is the newest. For online games a wired Ethernet cable still gives the most stable ping.',
+link:'Plugs into an M.2 key-E slot, connected by PCIe (for Wi-Fi) and USB (for Bluetooth). In laptops the antennas are usually around the screen.',
+lap:'Desktops have the same card on the motherboard (with antennas screwed onto the rear I/O) or a PCIe Wi-Fi card.',
+say:'"I swapped the Wi-Fi card for a Wi-Fi 6E one and my ping got better."'});
+
+P.push({id:'speakers',sec:'laptop',d:'SPK1–2',n:'Speakers, microphones and webcam',ipa:'/ˈspiːkərz/',role:'Small sound and camera parts built into the chassis and lid.',con:['lmobo','display'],
+svg:S(420,240,`
+<rect x="40" y="50" width="120" height="150" rx="16" fill="#1d2126" stroke="#3a4047"/><rect x="56" y="66" width="88" height="118" rx="10" fill="url(#mesh)"/>
+<circle cx="250" cy="90" r="34" fill="#111" stroke="#555"/><circle cx="250" cy="90" r="16" fill="url(#glass)" stroke="#777"/><circle cx="244" cy="84" r="4" fill="#fff" opacity=".7"/>
+<circle cx="320" cy="90" r="6" fill="#111" stroke="#777"/><circle cx="350" cy="90" r="6" fill="#111" stroke="#777"/>
+<rect x="210" y="160" width="160" height="24" rx="3" fill="#e7c86a"/>
+${L(100,190,20,236,'Speaker (driver in a box)','start')}${L(250,90,200,30,'Webcam (1080p) + IR sensor','end')}${L(335,90,380,40,'Microphones','start')}${L(290,172,300,220,'Flex cable to the mainboard','start')}`),
+does:'Speakers play sound, microphones record your voice for calls and games, and the webcam is the camera for video chats.',
+made:['Speakers: small drivers in sealed plastic boxes, sometimes a woofer','Microphone array (2–4 tiny mics) in the screen bezel','Webcam module with a lens and an image sensor; sometimes an IR camera for Windows Hello face login','Flex cables to the mainboard'],
+how:'Two or more microphones together let software remove noise like keyboard clicks. Laptop speakers are small, so most gamers use a headset.',
+link:'Speakers connect to the audio codec on the mainboard; the webcam and mics connect through the display cable.',
+lap:'On a desktop, all of this is external: speakers or headphones to the audio jacks or USB, a USB webcam and microphone.',
+say:'"Can you hear me? I think my mic is muted."'});
+
+P.push({id:'lio',sec:'laptop',d:'J_L',n:'Laptop ports',ipa:'/ˈlæptɑːp pɔːrts/',role:'The connectors on the sides and back of the laptop.',con:['lmobo','gpu','cpu'],
+svg:S(460,200,`
+<rect x="20" y="70" width="420" height="50" rx="10" fill="url(#gun)"/>
+<rect x="50" y="84" width="34" height="22" rx="2" fill="#111" stroke="#999"/><rect x="54" y="88" width="26" height="7" fill="#2e70ff"/>
+<rect x="104" y="88" width="30" height="13" rx="6" fill="#111" stroke="#999"/><path d="M144 92 l4 -6 v12 z" fill="#e8bd5f"/>
+<path d="M170 86 H214 L210 106 H174 Z" fill="#111" stroke="#999"/>
+<rect x="234" y="80" width="38" height="30" rx="3" fill="#111" stroke="#999"/>
+<circle cx="300" cy="95" r="8" fill="#111" stroke="#bbb"/>
+<rect x="340" y="84" width="44" height="22" rx="7" fill="#111" stroke="#e8bd5f"/>
+${L(67,106,40,160,'USB-A','start')}${L(119,101,110,40,'USB-C / Thunderbolt','start')}${L(192,106,180,170,'HDMI','start')}${L(253,110,260,150,'Ethernet','start')}${L(300,103,300,40,'Audio jack','start')}${L(362,106,370,170,'DC-in','start')}`),
+does:'Laptop ports let you connect a mouse, headset, external monitor, wired network and the charger.',
+made:['USB-A ports','USB-C / Thunderbolt 4 (data, video, sometimes charging)','HDMI 2.1 for a monitor or TV','RJ45 Ethernet','3.5 mm headset combo jack','DC-in power jack'],
+how:'On many gaming laptops the HDMI and some USB-C ports are wired directly to the dedicated GPU — use them for an external high-refresh monitor.',
+link:'Soldered on the mainboard or on small daughter boards connected by cables.',
+lap:'A desktop has more ports and can add more with expansion cards.',
+say:'"Use the HDMI port on the back — it\'s connected to the GPU."'});
+
+P.push({id:'chassis',sec:'laptop',d:'CASE2',n:'Laptop chassis',ipa:'/ˈtʃæsi/',role:'The shell: lid, top case with keyboard, and bottom cover with vents.',con:['lcool','display','keyboard','battery'],
+svg:S(440,260,`
+<path d="M80 40 L360 40 L380 130 L60 130 Z" fill="#1d2126" stroke="#555"/><path d="M90 50 L350 50 L366 120 L74 120 Z" fill="url(#glass)"/>
+<path d="M50 140 L390 140 L420 200 L20 200 Z" fill="url(#gun)" stroke="#111"/><path d="M80 150 L360 150 L372 170 L68 170 Z" fill="url(#keys)" opacity=".8"/>
+<path d="M20 206 L420 206 L414 226 L26 226 Z" fill="#2a2f35"/><rect x="60" y="210" width="140" height="10" fill="url(#mesh)"/>
+${L(220,60,220,14,'Lid (A cover) + display (B)','start')}${L(220,160,20,250,'Top case / palm rest (C cover)','start')}${L(130,215,300,250,'Bottom cover with vents (D cover)','start')}`),
+does:'The chassis is the laptop\'s body. It holds the parts, protects them, and is part of the cooling (vents and airflow paths).',
+made:['A cover — the back of the lid','B cover — the screen bezel','C cover — top case with keyboard and palm rest','D cover — bottom cover with intake vents and rubber feet','Hinges; materials: aluminium, magnesium alloy or plastic'],
+how:'Technicians call the four shells A, B, C and D covers — useful words when you order spare parts. To upgrade RAM or SSD you usually remove only the D cover screws.',
+link:'Screws and plastic clips hold the covers together; the hinges join the lid to the base.',
+lap:'The desktop version is the tower case.',
+say:'"I ordered a new D cover because one of the clips broke."'});
+
+</script>
+<script>
+{
+try{const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand()}}catch(e){}
+const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+const $=s=>document.querySelector(s);
+const sceneEl=$('#scene'),sv=$('#sv'),panel=$('#panel');
+let mode='desktop',sel=null,step=0,storyOn=false;
+const draw=()=>{sv.innerHTML=mode==='desktop'?desktopScene():laptopScene();const ks=[...new Set([...sv.querySelectorAll('.k')].map(k=>k.dataset.k))];$('#plist').innerHTML=ks.map(k=>`<button type="button" data-k="${k}">${byId[k].n.replace(/ \(.*\)/,'')}</button>`).join('');lift(false);bus($('#bBus').getAttribute('aria-pressed')==='true');showStep(0,false);pick(mode==='desktop'?'gpu':'lcool')};
+const pick=k=>{const p=byId[k];if(!p)return;sel=k;sv.querySelectorAll('.k').forEach(g=>g.classList.toggle('sel',g.dataset.k===k));
+panel.innerHTML=`<span class="des">${p.d}</span><h2>${p.n}</h2><div class="ipa">${p.ipa}</div><p>${p.role}</p><p style="color:var(--mute);font-size:14.5px">${p.does}</p><div class="lab">Connects to</div><div class="chips">${p.con.filter(c=>byId[c]).map(c=>`<button type="button" data-k="${c}">${byId[c].n.replace(/ \(.*\)/,'')}</button>`).join('')}</div><p style="margin-top:14px"><a href="#c-${p.id}">Read the full card</a></p>`};
+const go=k=>{const inScene=sv.querySelector(`.k[data-k="${k}"]`);if(!inScene&&byId[k]){const other=mode==='desktop'?'laptop':'desktop';setMode(other);}pick(k)};
+sv.addEventListener('click',e=>{const g=e.target.closest('.k');if(g){storyOn=false;sceneEl.classList.remove('dim');sv.querySelectorAll('.k.on').forEach(x=>x.classList.remove('on'));pick(g.dataset.k)}});
+panel.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)go(b.dataset.k)});
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){storyOn=false;sceneEl.classList.remove('dim');pick(b.dataset.k)}});
+const setMode=m=>{mode=m;$('#m-desktop').setAttribute('aria-pressed',m==='desktop');$('#m-laptop').setAttribute('aria-pressed',m==='laptop');draw()};
+$('#m-desktop').onclick=()=>setMode('desktop');$('#m-laptop').onclick=()=>setMode('laptop');
+const bus=on=>{sceneEl.classList.toggle('buses',on);$('#bBus').setAttribute('aria-pressed',on)};
+$('#bBus').onclick=()=>bus(!sceneEl.classList.contains('buses'));
+const lift=on=>{['cooler','lcool'].forEach(k=>{const g=sv.querySelector(`.k[data-k="${k}"]`);if(g)g.style.display=on?'none':''});$('#bLift').setAttribute('aria-pressed',on);$('#bLift').textContent=on?'Put the cooler back':'Lift the cooler'};
+$('#bLift').onclick=()=>lift($('#bLift').getAttribute('aria-pressed')!=='true');
+const showStep=(i,active)=>{const S=STORY[mode];step=(i+S.length)%S.length;const [t,d,keys]=S[step];$('#sn').textContent=step+1;$('#st').textContent=t;$('#sd').textContent=d;$('#sdots').innerHTML=S.map((_,j)=>`<i class="${j===step?'on':''}"></i>`).join('');
+sv.querySelectorAll('.k').forEach(g=>g.classList.toggle('on',keys.includes(g.dataset.k)));sceneEl.classList.toggle('dim',!!active);if(active){storyOn=true;sv.querySelectorAll('.k.sel').forEach(g=>g.classList.remove('sel'));if((keys.includes('cpu'))&&mode==='desktop'&&step===2)lift(true)}};
+$('#sx').onclick=()=>showStep(storyOn?step+1:step,true);$('#sp').onclick=()=>showStep(step-1,true);
+const li=t=>{const k=t.indexOf(' — ');return k>0?`<li><b>${t.slice(0,k)}</b> — ${t.slice(k+3)}</li>`:`<li>${t}</li>`};
+const card=p=>`<article class="part${p.big?' big':''}" id="c-${p.id}"><div class="ph"><span class="des">${p.d}</span><div><h3>${p.n}</h3><div class="ipa">${p.ipa}</div></div></div><div class="pl">${p.svg}</div><div class="tx"><div class="lab">Function</div><p>${p.does}</p><div class="lab">Anatomy: what it is made of</div><ul>${p.made.map(li).join('')}</ul><div class="lab">How it works</div><p>${p.how}</p><div class="lab">Connects to</div><p>${p.link}</p><div class="tip"><b>${p.sec==='tower'?'In a laptop':'Compared with a desktop'}.</b> ${p.lap}</div><div class="say">Say it: <i>${p.say}</i></div></div></article>`;
+$('#g-tower').innerHTML=P.filter(p=>p.sec==='tower').map(card).join('');
+$('#g-laptop').innerHTML=P.filter(p=>p.sec==='laptop').map(card).join('');
+document.querySelectorAll('.pl svg').forEach(s=>{try{const b=s.querySelector('g.c').getBBox(),v=s.viewBox.baseVal;const x0=Math.min(v.x,b.x-6),y0=Math.min(v.y,b.y-6),x1=Math.max(v.x+v.width,b.x+b.width+6),y1=Math.max(v.y+v.height,b.y+b.height+6);s.setAttribute('viewBox',`${x0} ${y0} ${x1-x0} ${y1-y0}`)}catch(e){}});
+const BOX=[['cpu','CPU',420,210,160,100,'#e8bd5f'],['ram','RAM',120,210,150,100,'#5fe0ff'],['gpu','GPU',740,210,160,100,'#5fe0ff'],['nvme','NVMe SSD',200,400,150,80,'#5fe0ff'],['chipset','Chipset',420,400,160,80,'#5fe0ff'],['psu','PSU',420,30,160,70,'#ff9a5a']];
+const OUT=[['SATA drives',640,380],['USB ports',640,420],['Ethernet + Wi-Fi',640,460],['Audio',640,500]];
+const bx=(id,t,x,y,w,h,c)=>`<g class="k" data-k="${id}" style="cursor:pointer" onclick="document.getElementById('c-${id}').scrollIntoView()"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#0b3427" stroke="${c}" stroke-width="2"/>${[0,1,2,3,4].map(i=>`<rect x="${x+14+i*((w-28)/4)-4}" y="${y-5}" width="8" height="8" fill="#e8bd5f"/><rect x="${x+14+i*((w-28)/4)-4}" y="${y+h-3}" width="8" height="8" fill="#e8bd5f"/>`).join('')}<text x="${x+w/2}" y="${y+h/2+7}" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="22" fill="#eef4ee">${t}</text></g>`;
+const ln=(d,c,t,tx,ty,dash)=>`<path d="${d}" stroke="${c}" stroke-width="4" fill="none" ${dash?'stroke-dasharray="8 6"':''}/><text class="tag" x="${tx}" y="${ty}" text-anchor="middle" style="fill:${c};font-size:14px">${t}</text>`;
+$('#bd').innerHTML=`${ln('M270 260 H420','#5fe0ff','DDR5 · ~96 GB/s',345,248)}${ln('M580 260 H740','#5fe0ff','PCIe ×16 · ~32 GB/s',660,248)}${ln('M470 310 C470 350 330 360 300 400','#5fe0ff','PCIe ×4 · ~8 GB/s',330,360)}${ln('M520 310 V400','#5fe0ff','Chipset link',590,360)}${ln('M820 310 V404','#5fe0ff','',0,0)}<text class="tag" x="880" y="424" text-anchor="middle" style="fill:#5fe0ff;font-size:14px">DisplayPort / HDMI</text><text class="tag" x="880" y="444" text-anchor="middle" style="fill:#5fe0ff;font-size:14px">→ monitor</text>${OUT.map(([t,x,y])=>`<path d="M580 440 C600 440 610 ${y-4} 636 ${y-4}" stroke="#5fe0ff" stroke-width="2.5" fill="none" opacity=".8"/><text class="tag" x="${x+6}" y="${y}" style="font-size:14px">${t}</text>`).join('')}${ln('M500 100 V210','#ff9a5a','8-pin EPS (via VRM)',590,160,1)}${ln('M580 65 C700 65 820 120 820 210','#ff9a5a','12V-2x6',760,92,1)}${ln('M420 65 C260 65 200 120 195 210','#ff9a5a','24-pin ATX → motherboard',250,92,1)}${BOX.map(b=>bx(...b)).join('')}`;
+$('#busT').innerHTML=[['DDR5 memory bus','CPU ↔ RAM','~96 GB/s (dual-channel DDR5-6000)'],['PCIe 4.0 ×16 / 5.0 ×16','CPU ↔ graphics card','~32 / ~64 GB/s each way'],['PCIe 4.0 ×4 (M.2)','CPU ↔ NVMe SSD','~8 GB/s'],['Chipset link (DMI)','CPU ↔ chipset','~8–16 GB/s'],['SATA III','Chipset ↔ SATA SSD / HDD','6 Gb/s (~550 MB/s)'],['USB 3.2 / USB4','Chipset or CPU ↔ devices','10–40 Gb/s'],['DisplayPort 1.4 / HDMI 2.1','GPU ↔ monitor','32–48 Gb/s'],['Ethernet / Wi-Fi 6E','Network','1–2.5 Gb/s']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td style="white-space:nowrap">${r[2]}</td></tr>`).join('');
+$('#vocab').innerHTML=['bus — a shared path that carries data between parts','lane — one pair of PCIe wires; ×16 means 16 lanes','bandwidth — how much data can pass per second','latency — the delay before data starts to arrive','bottleneck — the slowest part that limits the whole system','GB/s vs Gb/s — gigabytes vs gigabits per second (1 byte = 8 bits)','backward compatible — a new standard that also works with older devices','to plug in / to seat / to slot in — to put a part into its connector'].map(li).join('');
+$('#vsT').innerHTML=[['CPU and GPU','Socketed CPU, graphics card in a slot — both replaceable','Soldered to the mainboard — chosen when you buy'],['Power','PSU inside, 650–1000 W','External adapter, 180–330 W; battery for travel'],['Cooling','Big tower or liquid cooler, several case fans','Shared heat pipes and two blower fans; louder under load'],['Performance','Same GPU name runs at full power','Same GPU name is slower (lower TGP)'],['Upgrades','Almost everything','Usually RAM (if SO-DIMM), SSD, Wi-Fi card'],['Screen and input','Separate monitor, keyboard and mouse','Built-in display, keyboard, trackpad, webcam'],['Portability','Stays on the desk','Take it to class or on a trip'],['Repairs','Replace one part at a time','Often the whole mainboard']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+let seed=11,ok=0,tot=0,cur=null,done=false;const rnd=n=>{seed=seed*16807%2147483647;return seed%n};
+const mask=p=>{let t=p.role+' '+p.does.split('. ')[0]+'.';p.n.replace(/\(.*?\)/g,'').split(/[\s,/]+/).filter(w=>w.length>2&&!/^(and|the|with)$/i.test(w)).forEach(w=>{t=t.replace(new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/s$/,'')+'\\w*','gi'),'____')});['CPU','GPU','RAM','SSD','PSU','VRM','BIOS','UEFI','NVMe','HDD','SATA'].forEach(a=>{if(p.n.includes(a))t=t.replace(new RegExp('\\b'+a+'\\b','g'),'____')});return t};
+const qd=$('#qd'),qo=$('#qo'),qs=$('#qs');
+const ask=()=>{done=false;cur=P[rnd(P.length)];const o=[cur];while(o.length<4){const x=P[rnd(P.length)];if(!o.includes(x))o.push(x)}o.sort(()=>rnd(3)-1);qd.textContent=mask(cur);qo.innerHTML=o.map(x=>`<button type="button" data-id="${x.id}">${x.n}</button>`).join('')};
+qo.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||done)return;done=true;tot++;const r=b.dataset.id===cur.id;if(r)ok++;b.classList.add(r?'ok':'no');if(!r)qo.querySelector(`[data-id="${cur.id}"]`).classList.add('ok');qs.textContent=`Score: ${ok} / ${tot}`});
+$('#qn').onclick=ask;ask();
+draw();
+}
+</script>
+</body>
+</html>
