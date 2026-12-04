@@ -13,6 +13,11 @@
   var root = document.documentElement;
   var ds = root.dataset;
 
+  // Telegram puts its launch data in the URL hash (#tgWebAppData=…). Pages that
+  // route by hash (#m8, #exam) would read it as a route, so drop it; the SDK has
+  // already saved that data in sessionStorage.
+  if (/^#tgWebApp/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+
   tg.ready();   // hides Telegram's loading placeholder
   tg.expand();  // full height instead of half sheet
 

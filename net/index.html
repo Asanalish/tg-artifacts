@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html data-tg-bg-light="#eef1f4" data-tg-bg-dark="#0d1115" data-tg-header="#23292f" lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="../tg.js"></script>
+<title>Сети: эндтерм-тренажёр</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm exam lab, precise like a Cisco datasheet
+   IDEA: a switch faceplate — each module is a port, each question is a packet with a header
+   PICTURE: graphite faceplate with RJ45 ports whose LEDs light up with your progress
+   COLOUR and TYPE: cobalt accent, link-LED green/amber/red, IBM Plex Sans + Plex Mono for CLI
+   LAYOUT: faceplate band on top, one packet-card at a time below, max 860px reading column */
+:root{color-scheme:light;--bg:#eef1f4;--card:#fff;--ink:#0f1720;--mute:#5b6876;--line:#d6dde5;--soft:#f5f7f9;--acc:#1d4ed8;--accbg:#e6edff;--ok:#0f7a45;--okbg:#e2f5ea;--bad:#c42b2b;--badbg:#fdeaea;--warn:#9a5b00;--warnbg:#fff2db;--plate:#23292f;--plate2:#2d353c;--pink:#cfd6dd}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1115;--card:#161b21;--ink:#e6edf3;--mute:#93a1b0;--line:#2a323b;--soft:#1c2229;--acc:#7aa2ff;--accbg:#1a2442;--ok:#3ddc84;--okbg:#0f2a1d;--bad:#ff7070;--badbg:#2e1517;--warn:#ffbf5c;--warnbg:#2e220f;--plate:#1b2025;--plate2:#252c33}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1115;--card:#161b21;--ink:#e6edf3;--mute:#93a1b0;--line:#2a323b;--soft:#1c2229;--acc:#7aa2ff;--accbg:#1a2442;--ok:#3ddc84;--okbg:#0f2a1d;--bad:#ff7070;--badbg:#2e1517;--warn:#ffbf5c;--warnbg:#2e220f;--plate:#1b2025;--plate2:#252c33}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--plate);color:#e8edf2;padding:22px 0 26px}
+.top h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 6px;font-weight:600;text-wrap:balance}
+.top p{margin:0;color:#aeb8c2;max-width:62ch}
+.sub .top{padding:10px 0 12px}.sub .top h1,.sub .top p{display:none}.sub .plate{margin-top:0}
+.plate{margin-top:20px;background:var(--plate2);border-radius:14px;padding:14px 14px 10px;border:1px solid #3a434c;box-shadow:inset 0 1px 0 #48525c}
+.plate-h{display:flex;justify-content:space-between;align-items:center;font:12px "IBM Plex Mono",monospace;color:#8f9aa5;margin:0 4px 10px;gap:10px;flex-wrap:wrap}
+.ports{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.ports{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.port{background:none;border:0;padding:4px 0 2px;display:flex;flex-direction:column;align-items:center;gap:5px;color:#c8d0d8;border-radius:8px;min-height:44px}
+.port:hover{background:#ffffff10}
+.led{width:9px;height:9px;border-radius:50%;background:#4a535c;box-shadow:0 0 0 2px #1c2126}
+.led.on{background:#38d67a;box-shadow:0 0 8px #38d67a,0 0 0 2px #1c2126}
+.led.mid{background:#f3a73a;box-shadow:0 0 8px #f3a73a,0 0 0 2px #1c2126}
+.led.low{background:#ef5350;box-shadow:0 0 8px #ef5350,0 0 0 2px #1c2126}
+.rj{width:100%;max-width:46px;aspect-ratio:1/.82;background:#0c0f12;border:2px solid #59636d;clip-path:polygon(0 0,100% 0,100% 72%,78% 72%,78% 100%,22% 100%,22% 72%,0 72%);border-radius:3px}
+.port.con .rj{border-color:#3d7bff;background:#0b1530}
+.port b{font:600 13px "IBM Plex Mono",monospace}
+.port small{font-size:11px;color:#8f9aa5;line-height:1.1;text-align:center}
+</style>
+<header class="top">
+ <div class="wrap">
+  <h1>Сети: эндтерм-тренажёр, модули 8–17</h1>
+  <p>Каждый вопрос устроен как пакет: заголовок, данные, а после ответа подробный разбор каждого варианта. Порт загорается зелёным, когда модуль пройден на 80% и выше.</p>
+  <div class="plate" aria-label="Модули">
+   <div class="plate-h"><span>ENDTERM-SW · 10 ports + console</span><span id="stat">прогресс: 0 / 10</span></div>
+   <div class="ports" id="ports"></div>
+  </div>
+ </div>
+</header>
+
+<style>
+main{padding:26px 0 60px}
+.crumb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:500}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme=dark] .btn.pri{color:#0b1020}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.pri{color:#0b1020}}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.mcard:hover{border-color:var(--acc)}
+.mcard h3{margin:0;font-size:17px}
+.mcard p{margin:0;color:var(--mute);font-size:14px}
+.mcard .row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-top:auto;padding-top:6px}
+.num{font:600 13px "IBM Plex Mono",monospace;color:var(--acc)}
+.exam-card{grid-column:1/-1;background:var(--accbg);border-color:transparent}
+h2{font-size:clamp(24px,3.6vw,32px);line-height:1.1;margin:4px 0 12px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 18px;max-width:65ch}
+</style>
+<main><div class="wrap" id="view"></div></main>
+
+<style>
+.pkt{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hdr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);font:12px "IBM Plex Mono",monospace}
+.hdr div{padding:7px 10px;border-right:1px solid var(--line);background:var(--soft)}
+.hdr div:last-child{border-right:0}
+.hdr span{display:block;color:var(--mute);font-size:11px}
+@media(max-width:520px){.hdr{grid-template-columns:repeat(2,minmax(0,1fr))}.hdr div:nth-child(2){border-right:0}.hdr div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.body{padding:18px}
+.q{font-size:18px;font-weight:500;margin:0 0 14px;line-height:1.45}
+.need{display:inline-block;font-size:13px;color:var(--warn);background:var(--warnbg);border-radius:6px;padding:2px 8px;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 9px;min-height:48px}
+.opt:hover{border-color:var(--acc)}
+.opt .l{font:600 14px "IBM Plex Mono",monospace;color:var(--mute);margin-right:8px}
+.opt.sel{border-color:var(--acc);background:var(--accbg)}
+.opt.sel .l{color:var(--acc)}
+.opt.done{cursor:default}
+.opt.hit{border-color:var(--ok);background:var(--okbg)}
+.opt.miss{border-color:var(--warn);background:var(--warnbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.opt .tag{float:right;font-size:12px;font-weight:600;padding:1px 8px;border-radius:20px;margin-left:8px}
+.hit .tag{color:var(--ok)}.miss .tag{color:var(--warn)}.bad .tag{color:var(--bad)}.done.plain .tag{color:var(--mute)}
+.ex{display:block;margin-top:7px;font-size:14.5px;color:var(--ink);opacity:.88;border-top:1px dashed var(--line);padding-top:7px}
+.verdict{font-weight:600;margin:6px 0 10px;font-size:17px}
+.verdict.y{color:var(--ok)}.verdict.n{color:var(--bad)}
+.key{background:var(--soft);border-left:4px solid var(--acc);border-radius:0;padding:12px 14px;margin:12px 0 0}
+.key b{display:block;font-size:13px;color:var(--acc);margin-bottom:2px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:16px}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:0 0 14px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+</style>
+
+<style>
+.vis{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--soft)}
+.vis h4{margin:0 0 10px;font-size:15px}
+.vis .note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.vis input{font:16px "IBM Plex Mono",monospace;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%;max-width:300px}
+.bits{font:13px "IBM Plex Mono",monospace;display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 10px;align-items:center;margin-top:10px}
+.bits .r{display:flex;flex-wrap:wrap;gap:0 6px}
+.bits .o{white-space:nowrap}
+.bn{color:var(--acc);font-weight:600}.bh{color:var(--warn);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px}
+.chip b{display:block;font:600 14px "IBM Plex Mono",monospace}
+.line8{display:flex;height:34px;margin-top:12px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.line8 div{flex:1;border-right:1px solid var(--line);font:11px "IBM Plex Mono",monospace;display:flex;align-items:center;justify-content:center;color:var(--mute);background:var(--card);overflow:hidden}
+.line8 div.cur{background:var(--acc);color:#fff}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:4px}
+.node{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;text-align:center;min-width:76px;display:flex;flex-direction:column;justify-content:center}
+.node b{font-size:14px}
+.link{flex:1;min-width:90px;display:flex;flex-direction:column;justify-content:center;padding:0 6px;font:11.5px "IBM Plex Mono",monospace;color:var(--warn);text-align:center}
+.link .ln{margin:4px 0}
+.ln{height:2px;background:currentColor;position:relative}
+.ln.r::after,.ln.l::before{content:"";position:absolute;top:-5px;border:6px solid transparent}
+.ln.r::after{right:-2px;border-left:9px solid currentColor;border-right:0}
+.ln.l::before{left:-2px;border-right:9px solid currentColor;border-left:0}
+.ipbar{margin-top:10px;background:var(--okbg);color:var(--ok);border-radius:8px;padding:8px 10px;font:600 13px "IBM Plex Mono",monospace;text-align:center}
+.seq{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr) minmax(64px,auto);gap:8px 10px;align-items:center}
+.seq .a{font-weight:600;font-size:14px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
+.seq .m{font:12.5px "IBM Plex Mono",monospace;color:var(--acc);text-align:center}
+.seq .m small{display:block;color:var(--mute);font-family:"IBM Plex Sans",sans-serif;font-size:12px}
+.seq .gap{grid-column:1/-1;font-size:12px;color:var(--mute);text-align:center;border-top:1px dashed var(--line);padding-top:6px}
+.seg{display:flex;border-radius:8px;overflow:hidden;font-size:12.5px;margin-top:6px}
+.seg div{padding:8px 6px;text-align:center;color:#fff;line-height:1.25}
+.seg small{display:block;opacity:.85}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.cards3>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px}
+.cards3 b{display:block;font-size:14px;margin-bottom:4px}
+.cli{background:#12171c;color:#d6e2ee;border-radius:10px;padding:12px;font:13px/1.6 "IBM Plex Mono",monospace;overflow-x:auto;white-space:pre}
+.cli .c{color:#7f8c99}.cli .p{color:#8fb4ff}
+.steps{counter-reset:s;display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px 7px 40px;position:relative;font-size:14px}
+.steps li::before{content:counter(s);position:absolute;left:10px;top:7px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;display:grid;place-items:center}
+.rt{width:100%;border-collapse:collapse;font:12.5px "IBM Plex Mono",monospace}
+.rt td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.cells{display:flex;gap:1px}
+.cells i{flex:1;height:12px;background:var(--line)}
+.cells i.m{background:var(--acc)}
+.win td{background:var(--okbg)}
+</style>
+
+<style>
+.nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px;margin:0 0 14px}
+.nav button{border:1px solid var(--line);background:var(--card);border-radius:7px;min-height:38px;font:600 12px "IBM Plex Mono",monospace}
+.nav button.a{background:var(--accbg);border-color:var(--acc)}
+.nav button.c{outline:2px solid var(--ink);outline-offset:1px}
+.nav button.y{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.nav button.n{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.timer{font:600 15px "IBM Plex Mono",monospace}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 16px}
+.score div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.score b{display:block;font:600 clamp(26px,5vw,40px)/1.05 "IBM Plex Mono",monospace}
+.score span{font-size:13px;color:var(--mute)}
+.mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:13px;margin:5px 0}
+.mrow .t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.mrow .t i{display:block;height:100%}
+textarea{width:100%;min-height:170px;font:15px/1.5 "IBM Plex Sans",sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.rub label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.rub input{width:20px;height:20px;flex:none;margin-top:2px}
+.model{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14.5px}
+.model table{border-collapse:collapse;font:12.5px "IBM Plex Mono",monospace;width:100%}
+.model td,.model th{border:1px solid var(--line);padding:4px 6px;text-align:left}
+</style>
+
+<script>
+{
+const MODS=[
+{n:8,t:"Network Layer",s:"IP, заголовки IPv4/IPv6, как роутит хост и роутер"},
+{n:9,t:"Address Resolution",s:"MAC vs IP, ARP, IPv6 Neighbor Discovery"},
+{n:10,t:"Basic Router Config",s:"режимы CLI, пароли, интерфейсы, show-команды"},
+{n:11,t:"IPv4 Addressing",s:"маска, сабнеттинг, VLSM, private/public"},
+{n:12,t:"IPv6 Addressing",s:"сжатие, GUA/LLA, EUI-64, SLAAC/DHCPv6"},
+{n:13,t:"ICMP",s:"ping, traceroute, сообщения ICMPv4/v6"},
+{n:14,t:"Transport Layer",s:"TCP vs UDP, порты, handshake, окно"},
+{n:15,t:"Application Layer",s:"HTTP, email, DNS, DHCP, FTP, P2P"},
+{n:16,t:"Network Security",s:"угрозы, атаки, AAA, firewall, SSH"},
+{n:17,t:"Build a Small Network",s:"устройства, QoS, show-команды, траблшутинг"}];
+
+/* t: how many to choose. o: [text, correct, explanation]. k: takeaway. v: visual */
+const Q=[
+/* ---------- 8 ---------- */
+{m:8,t:3,q:"Which three characteristics describe IP? (Choose three.)",o:[
+["Connectionless",1,"Верно. IP отправляет пакет сразу, без предварительной установки соединения (как письмо в почтовый ящик)."],
+["Best effort (unreliable)",1,"Верно. IP не гарантирует доставку, порядок и отсутствие ошибок. Unreliable = «не гарантирует», а не «плохо работает»."],
+["Media independent",1,"Верно. Пакет идёт по меди, оптике или Wi-Fi одинаково. Единственное, что диктует среда, это MTU (для Ethernet 1500 байт); если пакет больше, IPv4-роутер может его фрагментировать."],
+["Connection-oriented",0,"Нет. Соединение устанавливает TCP (Layer 4) через three-way handshake, не IP."],
+["Guarantees delivery using acknowledgments",0,"Нет. Подтверждения (ACK) и повторная отправка есть у TCP. IP о потере пакета даже не узнает."],
+["Uses a different header format for each media type",0,"Нет. Заголовок IP одинаковый на любой среде. Меняется только кадр Layer 2 (Ethernet, Wi-Fi) на каждом участке."]],
+k:"IP = connectionless + best effort + media independent. Надёжность обеспечивает TCP, а не IP."},
+
+{m:8,t:1,q:"Какое поле IPv4-заголовка уменьшается на 1 каждым роутером, и что происходит, когда оно доходит до 0?",o:[
+["TTL; пакет отбрасывается, отправителю уходит ICMP Time Exceeded",1,"Верно. TTL (Time to Live) защищает от бесконечного зацикливания (routing loop). Пример: отправили с TTL = 64, прошли 3 роутера, получатель видит 61. На этом же механизме работает traceroute."],
+["Protocol; пакет передаётся TCP",0,"Нет. Protocol не меняется в пути и говорит, что внутри: 6 = TCP, 17 = UDP, 1 = ICMP."],
+["Header Checksum; пакет пересылается заново",0,"Нет. Checksum не «уменьшается», а пересчитывается на каждом роутере (ведь меняется TTL). Он проверяет ошибки только в заголовке, данные не проверяет."],
+["Differentiated Services; пакет теряет приоритет",0,"Нет. DS (DSCP + ECN) задаёт приоритет для QoS, например голос раньше файлов. Роутеры его не уменьшают."]],
+k:"TTL −1 на каждом хопе, при 0: drop + ICMP Time Exceeded. В IPv6 это поле называется Hop Limit."},
+
+{m:8,t:2,q:"Which two IPv6 header fields do the same job as the IPv4 TTL and Protocol fields? (Choose two.)",o:[
+["Hop Limit",1,"Верно, это аналог TTL: −1 на каждом роутере."],
+["Next Header",1,"Верно, это аналог Protocol: говорит, что лежит дальше (TCP, UDP, ICMPv6 или extension header)."],
+["Flow Label",0,"Нет. Flow Label есть только в IPv6, аналога в IPv4 нет. Помечает пакеты одного потока (например, видеозвонка), чтобы роутеры обрабатывали их одинаково."],
+["Traffic Class",0,"Нет. Traffic Class = аналог DS (приоритет, QoS)."],
+["Payload Length",0,"Нет. Это длина данных после заголовка, примерно аналог Total Length. Заголовок IPv6 всегда 40 байт, IPv4 от 20 байт. В IPv6 нет Header Checksum и полей фрагментации."]],
+k:"IPv6 = переименованный и упрощённый IPv4: Hop Limit = TTL, Next Header = Protocol, Traffic Class = DS. Новое только Flow Label."},
+
+{m:8,t:2,q:"Which two IPv4 limitations does IPv6 solve? (Choose two.)",o:[
+["IPv4 address depletion",1,"Верно. 32 бита = 2^32 ≈ 4,3 млрд адресов, этого мало. В IPv6 128 бит, это ≈ 3,4·10^38 адресов."],
+["Lack of end-to-end connectivity caused by NAT",1,"Верно. NAT прячет много устройств за одним публичным IP: снаружи до них напрямую не достучаться, сеть усложняется. В IPv6 NAT не нужен."],
+["IPv4 has no TTL field",0,"Нет. TTL в IPv4 есть, в IPv6 его просто переименовали в Hop Limit."],
+["IPv4 packets cannot be routed between networks",0,"Нет. IPv4 прекрасно маршрутизируется, весь интернет на нём работает."],
+["IPv6 routers must fragment every packet",0,"Наоборот: в IPv6 роутеры вообще не фрагментируют. Заголовок упрощён (фиксированно 40 байт, без checksum), поэтому обработка быстрее."]],
+k:"Три проблемы IPv4: нехватка адресов, NAT ломает сквозную связь, сеть усложняется."},
+
+{m:8,t:1,q:"Host 192.168.10.10/24 (default gateway 192.168.10.1) sends a packet to 172.16.5.8. Where does the host send it?",o:[
+["To the default gateway 192.168.10.1",1,"Верно. Хост сравнивает сетевые части: 192.168.10 ≠ 172.16.5, значит получатель удалённый (remote host). Всё «чужое» уходит на шлюз. В таблице хоста (route print / netstat -r) это маршрут 0.0.0.0 0.0.0.0."],
+["Directly to 172.16.5.8",0,"Нет. Напрямую отправляют только локальному хосту (сетевая часть совпадает)."],
+["To the loopback 127.0.0.1",0,"Нет. Loopback (127.0.0.1, в IPv6 ::1) используют, только чтобы отправить пакет самому себе."],
+["Nowhere, the packet is dropped",0,"Нет. Отбросил бы только хост без шлюза: без default gateway хост общается лишь внутри своей сети."]],
+k:"Сравни сетевую часть: совпала → напрямую; не совпала → на default gateway. Шлюз должен быть в той же сети, что и хост.",v:"hop"},
+
+{m:8,t:1,q:"Routing table: S 10.0.0.0/8, O 10.1.0.0/16, C 10.1.1.0/24, S* 0.0.0.0/0. A packet arrives for 10.1.1.50. Which route is used?",o:[
+["C 10.1.1.0/24",1,"Верно. Подходят три маршрута, но роутер берёт самое длинное совпадение (longest prefix match): /24 точнее, чем /16 и /8. C = directly connected: появляется сам, когда у интерфейса есть IP и он включён (no shutdown). Рядом всегда есть L-маршрут с адресом самого интерфейса /32."],
+["S 10.0.0.0/8",0,"Подходит, но совпадает только 8 бит. S = static, задан вручную администратором; при изменении сети его надо править руками."],
+["O 10.1.0.0/16",0,"Подходит, но /16 короче /24. O = OSPF, то есть динамический маршрут (роутеры сами обмениваются маршрутами). D = EIGRP, R = RIP."],
+["S* 0.0.0.0/0",0,"Default route используется только когда ничего другого не подошло, например для 8.8.8.8. Если бы его не было, такой пакет был бы отброшен (dropped)."]],
+k:"Роутер выбирает маршрут с самой длинной маской. Нет маршрута и нет default route → drop. Таблица: show ip route (show ipv6 route).",v:"lpm"},
+
+/* ---------- 9 ---------- */
+{m:9,t:1,q:"PC1 (192.168.10.10) sends data to a server 10.1.1.10 through router R1. Which destination addresses does PC1 put in the frame and packet?",o:[
+["Dst MAC = R1 (gateway) interface MAC, dst IP = 10.1.1.10",1,"Верно. MAC работает только в пределах одного участка (link), поэтому PC1 отдаёт кадр шлюзу. IP — «от кого и кому» на весь путь, поэтому там адрес сервера."],
+["Dst MAC = server MAC, dst IP = 10.1.1.10",0,"Нет. MAC сервера PC1 не знает и знать не должен: он нужен только последнему роутеру на пути."],
+["Dst MAC = R1 MAC, dst IP = R1 IP",0,"Нет. Тогда пакет «закончился» бы на роутере. IP получателя не меняется на всём пути."],
+["Dst MAC = FF-FF-FF-FF-FF-FF, dst IP = 10.1.1.10",0,"Нет. Broadcast MAC используется только в ARP-запросе, обычные данные так не отправляют."]],
+k:"IP не меняются на всём пути. MAC переписываются на каждом хопе. Удалённый получатель → dst MAC шлюза.",v:"hop"},
+
+{m:9,t:2,q:"Which two statements describe ARP? (Choose two.)",o:[
+["An ARP request is sent as a broadcast to FF-FF-FF-FF-FF-FF",1,"Верно. Запрос «у кого IP 192.168.10.12?» получают и обрабатывают все устройства локальной сети."],
+["An ARP reply is sent as a unicast",1,"Верно. Отвечает только владелец IP и только спрашивающему. После этого обе стороны записывают пару IP ↔ MAC в ARP-таблицу."],
+["Routers forward ARP requests to other networks",0,"Нет. Роутер не пропускает broadcast. Поэтому для удалённого получателя хост через ARP ищет MAC шлюза."],
+["ARP resolves a MAC address to an IPv4 address",0,"Наоборот: ARP находит MAC по известному IPv4."],
+["The ARP table is stored permanently in NVRAM",0,"Нет. ARP-таблица (ARP cache) живёт в RAM, записи удаляются по таймеру. Можно добавить статические записи, но так делают редко."]],
+k:"ARP: request = broadcast всем, reply = unicast одному. Две функции: найти MAC по IPv4 и вести ARP-таблицу.",v:"arp"},
+
+{m:9,t:1,q:"Какие команды показывают ARP-таблицу в Windows и на роутере Cisco?",o:[
+["arp -a и show ip arp",1,"Верно. arp -a — Windows (очистить: arp -d), show ip arp — Cisco IOS."],
+["show mac address-table",0,"Нет. Это MAC-таблица коммутатора: какой MAC за каким портом. С IP она не связана."],
+["ipconfig /all",0,"Нет. Показывает собственные настройки хоста: IP, маску, шлюз, MAC, DNS, DHCP-аренду."],
+["show ipv6 neighbors",0,"Нет. Это таблица соседей IPv6 (neighbor cache), аналог ARP-таблицы для IPv6. В Windows: netsh interface ipv6 show neighbors."]],
+k:"ARP-таблица: arp -a (Windows), show ip arp (Cisco). IPv6: show ipv6 neighbors."},
+
+{m:9,t:2,q:"Which two are problems caused by ARP? (Choose two.)",o:[
+["Broadcast overhead when many devices start at once",1,"Верно. Утром весь офис включает ПК, все рассылают ARP-запросы, и каждое устройство обязано обработать каждый запрос."],
+["ARP spoofing (poisoning) enabling a man-in-the-middle attack",1,"Верно. Злоумышленник шлёт поддельный reply «IP шлюза — это мой MAC», и трафик жертвы идёт через него. Защита на коммутаторах Cisco — DAI (Dynamic ARP Inspection)."],
+["ARP fragments packets larger than the MTU",0,"Нет. Фрагментацией занимается IPv4, а не ARP."],
+["ARP requires a DNS server to work",0,"Нет. ARP работает только внутри LAN и не зависит от DNS. DNS переводит имена в IP, а ARP переводит IP в MAC."]],
+k:"Проблемы ARP: broadcast-нагрузка и ARP spoofing → MITM. Защита — DAI."},
+
+{m:9,t:1,q:"Which ICMPv6 message replaces the ARP request, and where is it sent?",o:[
+["Neighbor Solicitation (NS) to the solicited-node multicast address",1,"Верно. Адрес строится как FF02::1:FF + последние 24 бита искомого IPv6. Его «слушает» почти только нужное устройство, поэтому остальным не нужно обрабатывать запрос. Ответ — Neighbor Advertisement (NA), unicast."],
+["Router Solicitation (RS) to FF02::2",0,"Нет. RS — хост ищет роутер («расскажи о сети»). FF02::2 — группа всех роутеров."],
+["Neighbor Advertisement (NA) as a broadcast",0,"Нет. В IPv6 broadcast нет вообще. NA — это ответ, и он unicast."],
+["Router Advertisement (RA) to FF02::1",0,"Нет. RA — роутер объявляет префикс и шлюз (нужно для SLAAC), отправляет на FF02::1 (все узлы)."]],
+k:"ND (Neighbor Discovery) работает поверх ICMPv6. NS/NA = аналог ARP request/reply, RS/RA = общение с роутером, ещё есть Redirect.",v:"nd"},
+
+{m:9,t:1,q:"Устройство отправило Neighbor Solicitation на свой собственный новый IPv6-адрес. Зачем?",o:[
+["Это DAD: проверка, не занят ли адрес",1,"Верно. DAD (Duplicate Address Detection). Если пришёл NA — адрес уже кем-то занят, использовать нельзя. Нет ответа — адрес свободен."],
+["Чтобы найти роутер в сети",0,"Нет. Роутер ищут сообщением RS (Router Solicitation)."],
+["Чтобы получить DNS-сервер",0,"Нет. DNS-сервер сообщает DHCPv6 (stateless или stateful)."],
+["Это ошибка конфигурации",0,"Нет. Это нормальная обязательная проверка, её делает каждое устройство."]],
+k:"DAD = NS на собственный адрес. Пришёл NA → дубликат."},
+
+/* ---------- 10 ---------- */
+{m:10,t:3,q:"Which three commands are needed to assign an IPv4 address to a router interface and make it operational? (Choose three.)",o:[
+["interface gigabitEthernet 0/0",1,"Верно. Переход в режим интерфейса: Router(config-if)#."],
+["ip address 192.168.1.1 255.255.255.0",1,"Верно. Адрес и маска. Для IPv6: ipv6 address 2001:db8:acad:1::1/64."],
+["no shutdown",1,"Верно. На роутере интерфейсы по умолчанию administratively down, без no shutdown они не заработают. На коммутаторе порты включены по умолчанию."],
+["show ip route",0,"Нет. Это проверка таблицы маршрутизации (privileged EXEC), а не настройка. После включения интерфейса там появятся маршруты C и L."],
+["ip default-gateway 192.168.1.254",0,"Нет. Это команда для коммутатора 2-го уровня: шлюз нужен ему, чтобы управлять им удалённо из другой сети."],
+["description Link to LAN",0,"Не обязательна. Это полезное описание интерфейса для документации, но работать интерфейс будет и без неё."]],
+k:"Интерфейс роутера: interface → ip address → no shutdown. Проверка: show ip interface brief."},
+
+{m:10,t:1,q:"The prompt is Router(config-if)#. Which command returns directly to privileged EXEC mode?",o:[
+["end (или Ctrl+Z)",1,"Верно. end сразу переводит в Router#, из любого уровня конфигурации."],
+["exit",0,"Возвращает на один уровень назад: из (config-if)# в (config)#."],
+["disable",0,"Переводит из privileged EXEC (#) в user EXEC (>)."],
+["enable",0,"Переводит из user EXEC (>) в privileged EXEC (#). Из режима конфигурации не работает."]],
+k:"> user EXEC → enable → # privileged → configure terminal → (config)# → interface → (config-if)#. end = сразу в #.",v:"modes"},
+
+{m:10,t:2,q:"Which two commands protect passwords so they are not shown in plain text in the configuration? (Choose two.)",o:[
+["enable secret class",1,"Верно. Пароль на privileged EXEC сохраняется в виде хеша. Если заданы и enable secret, и enable password, работает secret."],
+["service password-encryption",1,"Верно. Шифрует все пароли, которые хранятся открытым текстом (console, vty). Шифрование слабое (type 7), но от случайного взгляда защищает."],
+["enable password class",0,"Нет. Хранится открытым текстом. Устаревшая команда."],
+["line console 0 → password cisco → login",0,"Это защита консоли паролем, но сам пароль в конфиге виден открытым текстом, пока не включён service password-encryption."]],
+k:"Минимум защиты: hostname, enable secret, пароль на console и vty (line ... → password → login), service password-encryption, banner motd."},
+
+{m:10,t:1,q:"Какая команда сохраняет конфигурацию так, чтобы она пережила перезагрузку?",o:[
+["copy running-config startup-config",1,"Верно. running-config живёт в RAM и пропадает при выключении; startup-config хранится в NVRAM и загружается при старте."],
+["reload",0,"Нет. Это перезагрузка: всё несохранённое в running-config пропадёт."],
+["erase startup-config",0,"Наоборот, удаляет сохранённую конфигурацию из NVRAM."],
+["show startup-config",0,"Только показывает сохранённую конфигурацию."]],
+k:"RAM = running-config (текущая). NVRAM = startup-config (сохранённая). Сохранить: copy run start."},
+
+{m:10,t:1,q:"Which command shows every interface with its IP address and status (up/down) in one short table?",o:[
+["show ip interface brief",1,"Верно. Самая частая проверка. Для IPv6: show ipv6 interface brief."],
+["show interfaces",0,"Подробная статистика каждого интерфейса: MAC, ошибки, коллизии, duplex. Длинно, не таблица."],
+["show running-config interface g0/0",0,"Показывает конфигурацию одного интерфейса, а не статус всех."],
+["show ip route",0,"Таблица маршрутизации (коды C, L, S, O, S*), а не список интерфейсов."]],
+k:"Проверка интерфейсов: show ip interface brief; подробно: show interfaces; маршруты: show ip route."},
+
+{m:10,t:1,q:"Why is ip default-gateway configured on a Layer 2 switch?",o:[
+["So the switch can be managed remotely from another network",1,"Верно. Коммутатору дают IP на SVI (interface vlan 1) для управления по SSH/Telnet. Чтобы ответить администратору из другой сети, ему нужен шлюз."],
+["So the switch can route traffic between VLANs",0,"Нет. Коммутатор 2-го уровня не маршрутизирует, это делает роутер или L3-коммутатор."],
+["Without it the switch cannot forward frames",0,"Нет. Кадры коммутатор пересылает по MAC-таблице, IP и шлюз для этого не нужны."],
+["To enable DHCP for clients",0,"Нет. Шлюз коммутатора не связан с выдачей адресов клиентам."]],
+k:"ip default-gateway нужен коммутатору только для собственного удалённого управления."},
+
+/* ---------- 11 ---------- */
+{m:11,t:1,q:"Host 192.168.10.77/27. What are the network address, broadcast address and usable host range?",o:[
+["Network .64, broadcast .95, hosts .65 – .94",1,"Верно. /27 → в последнем октете 3 бита сети и 5 бит хостов, шаг блока 256 − 224 = 32: блоки 0, 32, 64, 96… Число 77 попадает в блок 64–95."],
+["Network .0, broadcast .255, hosts .1 – .254",0,"Это ответ для /24. С маской /27 сеть /24 делится на 8 подсетей по 32 адреса."],
+["Network .64, broadcast .127, hosts .65 – .126",0,"Это /26 (шаг 64). Для /27 шаг 32."],
+["Network .77, broadcast .95",0,"Нет. Адрес сети — это всегда адрес, у которого все биты хоста = 0. У 77 они не нулевые."]],
+k:"Шаг блока = 256 − значение маски в «интересном» октете. Сеть = начало блока, broadcast = следующий блок − 1.",v:"subnet:192.168.10.77/27"},
+
+{m:11,t:1,q:"How many usable host addresses are in a /26 subnet?",o:[
+["62",1,"Верно. Битов хоста 32 − 26 = 6. Хостов = 2^6 − 2 = 62. Минус 2, потому что адрес сети и broadcast хостам не выдают."],
+["64",0,"Это всего адресов в блоке. Забыли вычесть network и broadcast."],
+["30",0,"Это /27: 2^5 − 2 = 30."],
+["126",0,"Это /25: 2^7 − 2 = 126."]],
+k:"Хостов = 2^h − 2, где h = 32 − префикс. Подсетей = 2^n, где n = число занятых бит.",v:"subnet:10.0.0.70/26"},
+
+{m:11,t:1,q:"Сеть 192.168.1.0/24 нужно разбить минимум на 5 подсетей. Сколько бит занять и что получится?",o:[
+["3 бита → /27 (255.255.255.224), 8 подсетей по 30 хостов",1,"Верно. 2^2 = 4 мало, 2^3 = 8 ≥ 5. Хостовых бит остаётся 5: 2^5 − 2 = 30."],
+["2 бита → /26, 4 подсети по 62 хоста",0,"4 подсети меньше 5 — не хватает."],
+["5 бит → /29, 32 подсети по 6 хостов",0,"Работает, но занято лишнего: всего по 6 хостов на подсеть. Берут минимум бит, который даёт ≥ 5 подсетей."],
+["3 бита → /27, 8 подсетей по 32 хоста",0,"Почти: адресов 32, но хостов 30 (минус network и broadcast)."]],
+k:"Подсетей: 2^n ≥ нужного числа. Каждый занятый бит удваивает число подсетей и вдвое уменьшает размер."},
+
+{m:11,t:1,q:"Network 192.168.20.0/24 must provide subnets for 60 hosts, 25 hosts and a point-to-point WAN link (2 hosts) using VLSM. Which masks fit best?",o:[
+["/26, /27, /30",1,"Верно. 60 → нужно 6 бит хоста (62). 25 → 5 бит (30). 2 → 2 бита (2^2 − 2 = 2). VLSM = разные маски в одной сети, чтобы не тратить адреса впустую. Распределяют от самой большой подсети к самой маленькой."],
+["/24, /24, /24",0,"Так нельзя: одна /24 не делится на три /24."],
+["/25, /26, /29",0,"Работает, но тратит много адресов: /25 даёт 126 хостов вместо нужных 60."],
+["/26, /26, /26",0,"Это обычный сабнеттинг с одной маской. На WAN-ссылку уйдёт 62 адреса вместо 2 — для этого и придумали VLSM."]],
+k:"VLSM: для каждой подсети минимальный блок 2^h − 2 ≥ хостов; распределять от больших к маленьким. Для point-to-point обычно /30.",v:"vlsm"},
+
+{m:11,t:3,q:"Which three are RFC 1918 private IPv4 ranges? (Choose three.)",o:[
+["10.0.0.0/8",1,"Верно. Приватные адреса не маршрутизируются в интернете; для выхода наружу роутер делает NAT."],
+["172.16.0.0/12",1,"Верно: это 172.16.0.0 – 172.31.255.255."],
+["192.168.0.0/16",1,"Верно. Типичная домашняя сеть."],
+["169.254.0.0/16",0,"Нет. Это APIPA (link-local IPv4): Windows назначает его сам, если DHCP не ответил."],
+["127.0.0.0/8",0,"Нет. Это loopback: 127.0.0.1 проверяет TCP/IP-стек самого хоста."],
+["172.32.0.0/16",0,"Нет, ловушка: приватный диапазон заканчивается на 172.31.255.255."]],
+k:"Private: 10/8, 172.16/12 (до 172.31), 192.168/16. Loopback 127/8. APIPA 169.254/16."},
+
+{m:11,t:1,q:"A host sends a packet to 192.168.10.255 on network 192.168.10.0/24. What type of transmission is it?",o:[
+["Directed broadcast",1,"Верно. Все биты хоста = 1, это broadcast конкретной сети: получат все хосты 192.168.10.0/24."],
+["Unicast",0,"Unicast — от одного одному. А .255 при /24 — это broadcast."],
+["Multicast",0,"Multicast — группа подписанных, диапазон 224.0.0.0 – 239.255.255.255 (бывший класс D)."],
+["Limited broadcast",0,"Limited broadcast — 255.255.255.255, только внутри своей сети, роутеры его не пересылают. Так шлёт DHCPDISCOVER."]],
+k:"Unicast — одному, broadcast — всем в сети, multicast — группе (224–239). В IPv6 broadcast нет."},
+
+{m:11,t:1,q:"ipconfig показывает адрес 169.254.15.3. Что это значит?",o:[
+["Хост не получил адрес от DHCP и назначил себе APIPA",1,"Верно. APIPA (169.254.0.0/16) работает только в своём сегменте, в интернет с ним не выйти. Проверь кабель, связь с DHCP-сервером, выполни ipconfig /release и /renew."],
+["Адрес задан вручную администратором",0,"Вручную такой адрес почти никогда не ставят. 169.254.x.x — признак отказа DHCP."],
+["Это loopback-адрес",0,"Loopback — 127.0.0.0/8."],
+["Это multicast-адрес",0,"Multicast начинается с 224–239."]],
+k:"169.254.x.x = DHCP не ответил. Первый шаг траблшутинга адресации."},
+
+{m:11,t:2,q:"Why is a large network divided into subnets? (Choose two.)",o:[
+["To reduce the size of broadcast domains and broadcast traffic",1,"Верно. Роутер не пропускает broadcast, поэтому каждая подсеть = отдельный broadcast domain."],
+["To improve security by controlling traffic between subnets",1,"Верно. Между подсетями стоит роутер, на нём можно ставить ACL и firewall."],
+["To increase the total number of host addresses",0,"Наоборот: каждая подсеть теряет 2 адреса (network и broadcast)."],
+["To remove the need for routers",0,"Наоборот: чтобы подсети общались между собой, нужен роутер (Layer 3)."],
+["Because classful A, B and C masks are still required",0,"Классы (A /8: 1–126, B /16: 128–191, C /24: 192–223, D multicast, E experimental) устарели. Сейчас используется бесклассовая адресация с любым префиксом."]],
+k:"Сабнеттинг: меньше broadcast, больше безопасности, проще управлять. Адреса раздаёт IANA → региональные RIR (у нас RIPE NCC)."},
+
+/* ---------- 12 ---------- */
+{m:12,t:1,q:"What is the most compressed correct form of 2001:0DB8:0000:0000:0000:00A0:0000:0001?",o:[
+["2001:DB8::A0:0:1",1,"Верно. Правило 1: убрать ведущие нули в каждом хекстете (0DB8 → DB8, 00A0 → A0). Правило 2: самую длинную цепочку нулевых хекстетов заменить на :: (только один раз)."],
+["2001:DB8::A0::1",0,"Нельзя: :: можно использовать только один раз, иначе непонятно, сколько нулей в каждом месте."],
+["2001:DB8::A:0:1",0,"Нельзя убирать конечные нули: 00A0 → A0, но не A."],
+["2001:DB8:0::A0:0:1",0,"Адрес корректный, но сжат не до конца: 0 перед :: тоже входит в нулевую цепочку."]],
+k:"Сжатие IPv6: (1) убрать ведущие нули, (2) одна самая длинная цепочка нулей → ::.",v:"v6comp:2001:0DB8:0000:0000:0000:00A0:0000:0001"},
+
+{m:12,t:1,q:"What type of IPv6 address is FE80::1?",o:[
+["Link-local (LLA)",1,"Верно. FE80::/10, работает только в своём сегменте, роутеры его не пересылают. Есть у каждого IPv6-интерфейса. Хосты используют LLA роутера как default gateway."],
+["Global unicast (GUA)",0,"GUA начинаются с 2000::/3 (2xxx или 3xxx), маршрутизируются в интернете."],
+["Unique local",0,"Unique local — FC00::/7 (FCxx, FDxx), аналог приватных адресов IPv4."],
+["Multicast",0,"Multicast — FF00::/8."]],
+k:"2000::/3 GUA, FE80::/10 LLA, FC00::/7 unique local, FF00::/8 multicast, ::1 loopback, :: unspecified."},
+
+{m:12,t:2,q:"Which two statements about IPv6 address types are true? (Choose two.)",o:[
+["IPv6 has no broadcast addresses",1,"Верно. Вместо broadcast используется multicast, например FF02::1 (все узлы)."],
+["An anycast address is assigned to several devices; the nearest one receives the packet",1,"Верно. Пример: DNS-серверы в разных городах с одним адресом."],
+["FF02::1 is the IPv6 broadcast address",0,"Это all-nodes multicast. Броадкаста в IPv6 нет."],
+["The IPv6 loopback is 127::1",0,"Loopback в IPv6 — ::1."],
+["The unspecified address :: is used as a loopback",0,":: — unspecified: подставляется как адрес источника, пока у устройства ещё нет адреса (например, при DAD)."]],
+k:"Три типа IPv6: unicast, multicast, anycast. Broadcast нет."},
+
+{m:12,t:1,q:"A site receives 2001:db8:acad::/48. Using /64 subnets, how many subnets are possible?",o:[
+["65 536",1,"Верно. Между /48 и /64 есть 16 бит Subnet ID: 2^16 = 65 536. Оставшиеся 64 бита — Interface ID."],
+["256",0,"Это 8 бит (2^8)."],
+["4096",0,"Это 12 бит."],
+["2^64",0,"Это число Interface ID в одной подсети, а не число подсетей."]],
+k:"GUA = Global Routing Prefix (/48) + Subnet ID (16 бит) + Interface ID (64 бита).",v:"gua"},
+
+{m:12,t:1,q:"MAC FC:99:47:75:CE:E0. Which interface ID does EUI-64 create?",o:[
+["FE99:47FF:FE75:CEE0",1,"Верно. (1) Делим MAC пополам: FC9947 | 75CEE0. (2) Вставляем FFFE посередине. (3) Инвертируем 7-й бит первого байта: FC = 11111100 → 11111110 = FE."],
+["FC99:47FF:FE75:CEE0",0,"Забыли инвертировать 7-й бит: FC должно стать FE."],
+["FE99:4775:FFFE:CEE0",0,"FFFE вставлен не в середину. Середина — после третьего байта MAC."],
+["FC99:47FE:FF75:CEE0",0,"Перепутан порядок: вставляется именно FFFE, и бит не инвертирован."]],
+k:"EUI-64: MAC пополам + FFFE + инверсия 7-го бита. Windows вместо этого генерирует случайные 64 бита (так безопаснее).",v:"eui:FC:99:47:75:CE:E0"},
+
+{m:12,t:1,q:"An RA message has A=1, O=1, M=0. How does the host get its GUA and DNS server?",o:[
+["SLAAC for the address + stateless DHCPv6 for DNS",1,"Верно. A (autoconfig) = 1 → адрес строится сам из префикса RA. O (other) = 1 → остальное (DNS, домен) спросить у DHCPv6, адрес он не выдаёт."],
+["Stateful DHCPv6 for everything",0,"Это вариант M = 1 (managed): адрес и всё остальное выдаёт DHCPv6-сервер, который помнит выданные адреса."],
+["SLAAC only",0,"SLAAC only — A = 1, O = 0: всё берётся из RA, DHCPv6 не нужен."],
+["Manual configuration",0,"При ручной настройке RA не участвует."]],
+k:"RA отправляет роутер с ipv6 unicast-routing. Шлюзом хоста становится LLA роутера.",v:"ra"},
+
+{m:12,t:1,q:"Which IPv6 multicast address do all IPv6 routers join?",o:[
+["FF02::2",1,"Верно: all-routers. На него хосты отправляют RS."],
+["FF02::1",0,"Это all-nodes: все IPv6-устройства. На него отправляют RA."],
+["FF02::1:FF00:0/104",0,"Это solicited-node multicast: FF02::1:FF + последние 24 бита адреса. Используется NS при разрешении адресов и DAD."],
+["FE80::1",0,"Это link-local unicast, не multicast."]],
+k:"FF02::1 все узлы, FF02::2 все роутеры, FF02::1:FFxx:xxxx solicited-node."},
+
+{m:12,t:3,q:"Which three techniques help migrate from IPv4 to IPv6? (Choose three.)",o:[
+["Dual stack",1,"Верно. Устройство работает с IPv4 и IPv6 одновременно. Самый распространённый вариант."],
+["Tunneling",1,"Верно. IPv6-пакет упаковывается внутрь IPv4, чтобы пройти через IPv4-сеть."],
+["Translation (NAT64)",1,"Верно. Переводит IPv6 в IPv4 и обратно, похоже на NAT."],
+["ARP",0,"ARP — это IPv4 → MAC, к миграции отношения не имеет."],
+["PAT",0,"PAT (NAT overload) экономит IPv4-адреса, но на IPv6 не переводит."],
+["EUI-64",0,"EUI-64 — способ построить Interface ID, а не миграция."]],
+k:"Миграция: dual stack, tunneling, translation (NAT64)."},
+
+/* ---------- 13 ---------- */
+{m:13,t:3,q:"Which three ICMP messages are common to both ICMPv4 and ICMPv6? (Choose three.)",o:[
+["Echo request / echo reply",1,"Верно. На них работает ping."],
+["Destination unreachable",1,"Верно. Коды ICMPv4: 0 net, 1 host, 2 protocol, 3 port unreachable. ICMPv6: 0 no route, 1 administratively prohibited, 2 beyond scope, 3 address unreachable, 4 port unreachable."],
+["Time exceeded",1,"Верно. TTL (v4) или Hop Limit (v6) дошёл до 0."],
+["Router Solicitation",0,"Только в ICMPv6 (часть Neighbor Discovery)."],
+["Neighbor Solicitation",0,"Только в ICMPv6. В IPv4 эту задачу решает ARP, который вообще не ICMP."],
+["ARP request",0,"ARP — отдельный протокол, не ICMP."]],
+k:"Общие: echo, destination unreachable, time exceeded. Только ICMPv6: RS, RA, NS, NA, Redirect."},
+
+{m:13,t:1,q:"How does traceroute (tracert) discover each router on the path?",o:[
+["Sends packets with TTL 1, 2, 3… and each router that drops one returns ICMP Time Exceeded",1,"Верно. TTL=1 «умирает» на первом роутере, он отвечает и тем самым выдаёт себя; TTL=2 — на втором, и так далее. Звёздочка * значит, что ответ не пришёл за время ожидания. Для каждого хопа показывается RTT (время туда и обратно)."],
+["Asks every router for its routing table",0,"Нет, traceroute таблицы не читает."],
+["Uses ARP to find each router",0,"ARP не выходит за пределы LAN."],
+["Uses DNS to list the routers",0,"DNS может только подписать имена хопов, путь он не определяет."]],
+k:"Windows: tracert, Cisco/Linux: traceroute. Механизм: растущий TTL + Time Exceeded.",v:"tracert"},
+
+{m:13,t:1,q:"ping 127.0.0.1 работает, а ping шлюза по умолчанию — нет. Где проблема?",o:[
+["Между хостом и шлюзом: кабель, IP/маска, коммутатор, интерфейс роутера",1,"Верно. Loopback показал, что TCP/IP-стек хоста исправен. Значит, ломается на следующем шаге. Порядок проверки: loopback → шлюз → удалённый хост."],
+["Сломан TCP/IP-стек хоста",0,"Нет: ping 127.0.0.1 прошёл, значит стек работает."],
+["Проблема только в удалённой сети",0,"До удалённой сети мы ещё не дошли: недоступен уже шлюз."],
+["Проблема с DNS",0,"Ping по IP-адресу DNS не использует."]],
+k:"Порядок: ping 127.0.0.1 (стек) → ping gateway (локальная сеть) → ping remote (маршрутизация)."},
+
+{m:13,t:1,q:"On a Cisco router ping output shows !!!.U. What do the symbols mean?",o:[
+["! = reply received, . = timeout, U = destination unreachable",1,"Верно. U значит, что роутер на пути явно сообщил о недоступности получателя (ICMP Destination Unreachable)."],
+["! = error, . = success, U = unknown",0,"Наоборот: ! — успех."],
+["! = timeout, . = reply, U = up",0,"Перепутано."],
+["! = unreachable, . = TTL exceeded, U = unicast",0,"Перепутано."]],
+k:"Cisco ping: ! ответ, . тайм-аут, U недоступен."},
+
+{m:13,t:1,q:"Which ICMPv6 message does a router send to tell a host that a better first hop exists?",o:[
+["Redirect",1,"Верно. Redirect — пятое сообщение ND (вместе с RS, RA, NS, NA)."],
+["Router Advertisement",0,"RA объявляет префикс и шлюз, но о «лучшем пути» к конкретному получателю не сообщает."],
+["Neighbor Advertisement",0,"NA — ответ «вот мой MAC»."],
+["Time Exceeded",0,"Time Exceeded — Hop Limit дошёл до 0."]],
+k:"Пять сообщений ND: RS, RA (хост ↔ роутер), NS, NA (устройство ↔ устройство), Redirect."},
+
+/* ---------- 14 ---------- */
+{m:14,t:3,q:"Which three are features of TCP? (Choose three.)",o:[
+["Reliable delivery using sequence numbers and acknowledgments",1,"Верно. Потерянные сегменты отправляются повторно (retransmission). Может использоваться SACK (selective ACK)."],
+["Flow control using the window size",1,"Верно. Window — сколько байт можно отправить, не дожидаясь ACK."],
+["Connection establishment with a three-way handshake",1,"Верно: SYN → SYN,ACK → ACK. TCP stateful — помнит состояние сессии."],
+["An 8-byte header",0,"8 байт — заголовок UDP (src port, dst port, length, checksum). У TCP заголовок 20 байт."],
+["Best-effort delivery preferred for VoIP",0,"Это UDP. Голосу и видео опоздавший пакет не нужен, повторная отправка только мешает."],
+["Stateless operation",0,"Stateless — UDP. TCP stateful."]],
+k:"TCP: надёжность, порядок, flow control, соединение, stateful, заголовок 20 байт. UDP: быстро, 8 байт, без гарантий."},
+
+{m:14,t:1,q:"A client opens https://kbtu.kz. Which source and destination ports are in the first segment from the client?",o:[
+["Src = random dynamic port (e.g. 51 203), dst = 443",1,"Верно. Сервер слушает well-known порт (HTTPS 443). Клиент выбирает случайный dynamic/private порт из 49152–65535, чтобы различать свои сессии."],
+["Src = 443, dst = 80",0,"443 — HTTPS, 80 — HTTP. И клиент не использует well-known порт как источник."],
+["Src = 80, dst = 51 203",0,"Это похоже на ответ сервера, и то для HTTP, а не HTTPS."],
+["Src = 22, dst = 443",0,"22 — SSH."]],
+k:"Сервер = well-known порт, клиент = случайный dynamic. В ответе порты меняются местами.",v:"ports"},
+
+{m:14,t:3,q:"Which three protocols normally use UDP? (Choose three.)",o:[
+["DHCP",1,"Верно: UDP 67 (сервер) и 68 (клиент)."],
+["TFTP",1,"Верно: UDP 69. Простой обмен файлами без аутентификации (например, IOS-образы)."],
+["DNS queries",1,"Верно: UDP 53. TCP 53 используется для больших ответов и zone transfer."],
+["HTTP",0,"TCP 80 (HTTPS — TCP 443)."],
+["SSH",0,"TCP 22 (Telnet — TCP 23, без шифрования)."],
+["SMTP",0,"TCP 25. Почта требует надёжной доставки."]],
+k:"UDP: DNS 53, DHCP 67/68, TFTP 69, SNMP 161, VoIP/видео. TCP: FTP 20/21, SSH 22, Telnet 23, SMTP 25, HTTP 80, POP3 110, IMAP 143, HTTPS 443."},
+
+{m:14,t:1,q:"Какой порядок флагов при установке TCP-соединения?",o:[
+["SYN → SYN, ACK → ACK",1,"Верно. Клиент: SYN (seq = x). Сервер: SYN,ACK (ack = x+1). Клиент: ACK. Закрытие — 4 шага: FIN → ACK → FIN → ACK."],
+["SYN → ACK → FIN",0,"FIN используется для закрытия, а не для установки."],
+["ACK → SYN → SYN, ACK",0,"Начинает всегда SYN."],
+["FIN → ACK → FIN → ACK",0,"Это закрытие сессии (four-way termination)."]],
+k:"6 управляющих бит: URG, ACK, PSH, RST, SYN, FIN. RST — аварийный сброс.",v:"hs"},
+
+{m:14,t:1,q:"Host A sends a TCP segment with sequence number 100 carrying 50 bytes. Which acknowledgment number does B return?",o:[
+["150",1,"Верно. ACK = следующий ожидаемый байт: 100 + 50 = 150. Так B говорит: «всё до 149 получил, жду 150»."],
+["101",0,"+1 бывает только при ответе на SYN или FIN: они «весят» 1 байт."],
+["50",0,"Это размер данных, а не номер."],
+["100",0,"Это значило бы, что ничего не получено."]],
+k:"ACK = seq + длина данных = номер следующего ожидаемого байта.",v:"hs"},
+
+{m:14,t:1,q:"What does the TCP window size control?",o:[
+["How many bytes can be sent before waiting for an acknowledgment (flow control)",1,"Верно. Получатель сообщает окно; если не успевает, уменьшает его. Окно «скользит» вперёд по мере ACK (sliding window). При потерях отправитель снижает скорость (congestion avoidance)."],
+["The maximum size of one segment",0,"Это MSS (Maximum Segment Size), в Ethernet обычно 1460 байт."],
+["The number of hops a segment may cross",0,"Это TTL, поле IP."],
+["The number of open sockets",0,"Не связано."]],
+k:"Window = flow control. MSS = размер одного сегмента."},
+
+{m:14,t:1,q:"What uniquely identifies one TCP conversation, and which command shows active connections on a PC?",o:[
+["Socket pair (src IP:port + dst IP:port); netstat",1,"Верно. Socket = IP + порт, например 192.168.1.5:51203. Пара сокетов однозначно определяет сессию. netstat показывает активные соединения и их состояния (ESTABLISHED, LISTENING)."],
+["MAC addresses; arp -a",0,"MAC меняются на каждом хопе и не идентифицируют сессию."],
+["IP + subnet mask; ipconfig",0,"Маска не определяет сессию."],
+["Port number only; tracert",0,"Порт без IP не уникален."]],
+k:"Socket = IP:port. Мультиплексирование: многие приложения используют один IP и разделяются портами."},
+
+{m:14,t:1,q:"Port 1433 (Microsoft SQL Server) belongs to which range?",o:[
+["Registered (1024 – 49151)",1,"Верно. Registered-порты закрепляются за приложениями по заявке."],
+["Well-known (0 – 1023)",0,"Well-known — системные службы: 22, 25, 53, 80, 443…"],
+["Dynamic / private (49152 – 65535)",0,"Их ОС выдаёт клиентам временно, как source port."],
+["It is an ICMP port",0,"У ICMP портов нет вообще: это протокол Layer 3."]],
+k:"0–1023 well-known, 1024–49151 registered, 49152–65535 dynamic/private.",v:"ports"},
+
+/* ---------- 15 ---------- */
+{m:15,t:2,q:"Which two statements describe a peer-to-peer (P2P) network? (Choose two.)",o:[
+["A device can be client and server at the same time",1,"Верно. Пример: BitTorrent — ты скачиваешь и одновременно раздаёшь."],
+["No dedicated server is required",1,"Верно. Ресурсы распределены по участникам (децентрализовано)."],
+["A central server must always store all resources",0,"Это модель client-server (например, веб-сайт)."],
+["P2P is easier to secure and scale than client-server",0,"Наоборот: безопасность и масштабирование в P2P сложнее."]],
+k:"В TCP/IP прикладной уровень = Application + Presentation + Session (уровни OSI 7, 6, 5)."},
+
+{m:15,t:1,q:"Which protocol keeps mail on the server and synchronizes it across several devices?",o:[
+["IMAP (TCP 143)",1,"Верно. Письма остаются на сервере, телефон и ноутбук видят одно и то же."],
+["POP3 (TCP 110)",0,"POP3 скачивает письма на устройство и по умолчанию удаляет с сервера."],
+["SMTP (TCP 25)",0,"SMTP только отправляет: от клиента к серверу и между серверами."],
+["HTTP (TCP 80)",0,"HTTP — для веб-страниц (вебмейл работает поверх него, но это другой случай)."]],
+k:"SMTP отправить (25), POP3 скачать (110), IMAP синхронизировать (143).",v:"email"},
+
+{m:15,t:1,q:"What is the correct order of DHCPv4 messages?",o:[
+["Discover → Offer → Request → Acknowledgment",1,"Верно, DORA. Discover — broadcast, у клиента ещё нет IP. Request тоже broadcast, чтобы все серверы узнали, чьё предложение принято. Порты UDP 67/68."],
+["Request → Offer → Discover → Acknowledgment",0,"Начинается всегда с Discover."],
+["Discover → Request → Offer → Acknowledgment",0,"Нельзя запросить (Request) до того, как пришло предложение (Offer)."],
+["Solicit → Advertise → Request → Reply",0,"Это DHCPv6 (stateful), не DHCPv4."]],
+k:"DHCPv4: DORA. DHCPv6: Solicit, Advertise, Request (или Information-Request для stateless), Reply.",v:"dora"},
+
+{m:15,t:1,q:"Which DNS resource record maps a host name to an IPv6 address?",o:[
+["AAAA",1,"Верно. «Четыре A», потому что адрес в 4 раза длиннее IPv4."],
+["A",0,"A — имя → IPv4."],
+["MX",0,"MX — почтовый сервер домена."],
+["NS",0,"NS — авторитетный DNS-сервер зоны."]],
+k:"DNS: иерархия root → TLD (.com, .kz) → домен. Проверка: nslookup, кеш: ipconfig /displaydns. Порт 53.",v:"dns"},
+
+{m:15,t:1,q:"A user fills in a web form and submits data to the server. Which HTTP method is typically used?",o:[
+["POST",1,"Верно. POST отправляет данные на сервер (формы, загрузки)."],
+["GET",0,"GET запрашивает данные: страницу, картинку."],
+["PUT",0,"PUT тоже загружает данные, но заменяет ресурс целиком (часто в API)."],
+["HTTPS",0,"HTTPS — не метод, а HTTP поверх TLS-шифрования, TCP 443."]],
+k:"HTTP: GET запрос, POST и PUT отправка. HTTP 80 открытым текстом, HTTPS 443 шифруется."},
+
+{m:15,t:1,q:"Which ports does FTP use?",o:[
+["TCP 21 for control, TCP 20 for data",1,"Верно. Два соединения: команды по 21, сами файлы по 20."],
+["TCP 20 for control, TCP 21 for data",0,"Наоборот."],
+["UDP 69",0,"Это TFTP — упрощённый FTP без аутентификации."],
+["TCP 445",0,"Это SMB — общий доступ к файлам и принтерам в Windows."]],
+k:"Файлы: FTP 20/21, TFTP 69/UDP, SMB 445."},
+
+/* ---------- 16 ---------- */
+{m:16,t:1,q:"Which malware replicates itself across the network without any user action?",o:[
+["Worm",1,"Верно. Червь сам ищет уязвимые хосты и распространяется."],
+["Virus",0,"Вирус прикрепляется к программе или файлу и запускается только когда пользователь их откроет."],
+["Trojan horse",0,"Троян маскируется под полезную программу, сам не размножается."],
+["Spyware",0,"Шпионское ПО собирает данные, но не обязательно размножается."]],
+k:"Virus — нужен запуск пользователем. Worm — сам по сети. Trojan — маскировка."},
+
+{m:16,t:1,q:"An attacker uses nslookup, then a ping sweep, then a port scan. Which attack category is this?",o:[
+["Reconnaissance",1,"Верно. Разведка: запросы информации → ping sweep (какие хосты живые) → port scan (какие службы открыты)."],
+["Access attack",0,"Access — уже проникновение: подбор паролей, trust exploitation, port redirection, MITM, buffer overflow."],
+["Denial of Service",0,"DoS — вывести службу из строя. DDoS — то же самое с множества заражённых хостов (botnet)."],
+["Social engineering",0,"Это обман людей (phishing и т.п.), а не сканирование."]],
+k:"Три типа атак: reconnaissance, access, DoS/DDoS."},
+
+{m:16,t:2,q:"Which two are access attacks? (Choose two.)",o:[
+["Password attack",1,"Верно: подбор пароля (brute force, словарь)."],
+["Man-in-the-middle",1,"Верно: злоумышленник встаёт между двумя сторонами (например, через ARP spoofing)."],
+["Ping sweep",0,"Это reconnaissance."],
+["DDoS",0,"Это DoS-категория."]],
+k:"Access attacks: password, trust exploitation, port redirection, MITM, buffer overflow."},
+
+{m:16,t:1,q:"Которая часть AAA записывает, что делал пользователь и сколько времени?",o:[
+["Accounting",1,"Верно. Учёт: команды, время входа, длительность."],
+["Authentication",0,"Аутентификация — «кто ты?» (логин и пароль)."],
+["Authorization",0,"Авторизация — «что тебе можно?» (доступ к командам и ресурсам)."],
+["Auditing",0,"В AAA такого «A» нет."]],
+k:"AAA: Authentication → Authorization → Accounting."},
+
+{m:16,t:3,q:"Which three steps are required before a router accepts SSH connections? (Choose three.)",o:[
+["ip domain-name kbtu.kz",1,"Верно. Hostname (не Router) + домен нужны, чтобы сгенерировать RSA-ключ."],
+["crypto key generate rsa (modulus 1024)",1,"Верно. Без ключей SSH не работает. Затем лучше включить ip ssh version 2."],
+["username admin secret … and login local on the vty lines",1,"Верно. SSH проверяет логин и пароль по локальной базе. На vty также ставят transport input ssh, чтобы Telnet был запрещён."],
+["enable password cisco",0,"Пароль хранится открытым текстом и к SSH не относится."],
+["service password-encryption",0,"Полезно, но SSH без этого работает."],
+["ip default-gateway",0,"Нужен коммутатору для удалённого управления, роутеру — нет."]],
+k:"SSH: hostname → ip domain-name → crypto key generate rsa → username/secret → line vty: transport input ssh + login local.",v:"ssh"},
+
+{m:16,t:1,q:"What does login block-for 120 attempts 3 within 60 do?",o:[
+["Blocks logins for 120 s if 3 failed attempts occur within 60 s",1,"Верно. Защита от подбора паролей. Также: security passwords min-length 8 и exec-timeout (выход при бездействии)."],
+["Allows 120 attempts in 3 minutes",0,"Перепутаны числа."],
+["Blocks the user for 60 s after 120 attempts",0,"Перепутаны числа."],
+["Disconnects idle sessions after 120 s",0,"Это exec-timeout."]],
+k:"Порядок чисел: block-for (сколько блокировать) — attempts — within (за какое время)."},
+
+{m:16,t:1,q:"Equipment left with default passwords and unsecured settings is which type of vulnerability?",o:[
+["Configuration weakness",1,"Верно: неправильная или небезопасная настройка."],
+["Technological weakness",0,"Слабости самих протоколов, ОС или оборудования (например, TCP/IP без шифрования)."],
+["Security policy weakness",0,"Нет письменной политики, нет плана восстановления, политика не исполняется."],
+["Physical threat",0,"Физические угрозы: hardware (кража, повреждение), environmental (температура, влажность), electrical (скачки напряжения), maintenance (плохая проводка, нет запчастей)."]],
+k:"Уязвимости: technological, configuration, security policy. Физические угрозы: hardware, environmental, electrical, maintenance."},
+
+{m:16,t:1,q:"Which firewall feature allows traffic back in only if it is a reply to a connection started from inside?",o:[
+["Stateful packet inspection (SPI)",1,"Верно. Firewall помнит исходящие сессии и пропускает только ответы на них."],
+["Packet filtering",0,"Фильтрует по IP и порту, но состояние сессии не помнит."],
+["Application filtering",0,"Блокирует определённые приложения или службы."],
+["URL filtering",0,"Блокирует сайты по адресу или ключевым словам."]],
+k:"Firewall: packet, application, URL filtering, SPI. Плюс защита: бэкапы, обновления и патчи, антивирус на хостах (endpoint security)."},
+
+{m:16,t:1,q:"An intruder enters a database and changes records. Which threat type is this?",o:[
+["Data loss or manipulation",1,"Верно: данные уничтожены или изменены."],
+["Information theft",0,"Кража — данные скопированы и украдены (например, коммерческая тайна)."],
+["Identity theft",0,"Кража личности — используют твои данные, чтобы выдавать себя за тебя."],
+["Disruption of service",0,"Отказ в обслуживании (например, DoS)."]],
+k:"Четыре угрозы: information theft, data loss/manipulation, identity theft, disruption of service."},
+
+/* ---------- 17 ---------- */
+{m:17,t:3,q:"Which three factors matter when choosing devices for a small network? (Choose three.)",o:[
+["Cost",1,"Верно: для малого бизнеса бюджет — главный фактор."],
+["Number and speed of ports",1,"Верно: сколько устройств подключить и на какой скорости."],
+["Expandability (modular slots, future growth)",1,"Верно: сеть растёт, нужен запас. Ещё важны функции ОС устройства."],
+["Device color",0,"Не технический фактор."],
+["Brand popularity on social media",0,"Не технический фактор."]],
+k:"Выбор устройств: cost, ports, expandability, OS features. Планирование: IP-адресация, резервирование (redundancy), QoS."},
+
+{m:17,t:1,q:"Which traffic type should normally get the highest QoS priority in a small network?",o:[
+["Voice (VoIP)",1,"Верно. Голос очень чувствителен к задержкам и джиттеру. Порядок: voice > video > обычные данные (файлы, почта)."],
+["File transfer (FTP)",0,"Задержки не страшны, TCP всё доставит."],
+["Email",0,"Самый низкий приоритет: пара секунд задержки незаметна."],
+["Web browsing",0,"Важнее почты, но ниже голоса и видео."]],
+k:"Real-time (голос, видео) работает поверх UDP (RTP/RTCP) и получает высший приоритет QoS."},
+
+{m:17,t:1,q:"What is the first step of the structured troubleshooting process?",o:[
+["Identify the problem",1,"Верно. Шаги: 1 identify problem → 2 establish theory of probable causes → 3 test theory → 4 establish plan and implement → 5 verify solution → 6 document findings."],
+["Test the theory",0,"Это шаг 3."],
+["Document findings",0,"Это последний, шестой шаг."],
+["Implement the solution",0,"Это шаг 4."]],
+k:"Шесть шагов: identify → theory → test → plan & implement → verify → document.",v:"trouble"},
+
+{m:17,t:1,q:"Техник начинает проверку с кабелей и лампочек на портах, потом поднимается к IP и приложениям. Как называется подход?",o:[
+["Bottom-up",1,"Верно: от физического уровня вверх. Хорош, когда подозрение на кабель или железо."],
+["Top-down",0,"Наоборот: от приложения вниз."],
+["Divide-and-conquer",0,"Начинают с середины (например, с Layer 3 — ping) и по результату идут вверх или вниз."],
+["Follow-the-path",0,"Здесь проверяют уровни, а не путь трафика."]],
+k:"Подходы: bottom-up, top-down, divide-and-conquer.",v:"trouble"},
+
+{m:17,t:1,q:"An admin connected over SSH runs debug ip icmp but sees no output. What is missing?",o:[
+["terminal monitor",1,"Верно. По умолчанию debug-сообщения выводятся только в консоль. Для vty-сессии нужен terminal monitor. Выключить отладку: undebug all."],
+["undebug all",0,"Наоборот, отключает весь debug."],
+["show logging",0,"Показывает буфер логов, но вывод в сессию не включает."],
+["service timestamps",0,"Добавляет время к сообщениям, но вывод не включает."]],
+k:"Syslog-уровни: 0 emergency … 7 debugging. debug + terminal monitor (на vty) + undebug all."},
+
+{m:17,t:1,q:"Which command shows directly connected Cisco neighbors with their model, interface and IP?",o:[
+["show cdp neighbors detail",1,"Верно. CDP — протокол Cisco, видит соседей на Layer 2 даже без IP. detail добавляет IP и версию IOS."],
+["show arp",0,"Показывает пары IP ↔ MAC, но не модели устройств."],
+["show version",0,"IOS-версия, uptime, железо, config register."],
+["show protocols",0,"Протоколы Layer 3 и статус интерфейсов."]],
+k:"Документация сети: show cdp neighbors detail, show ip interface brief, show version, show running-config."},
+
+{m:17,t:1,q:"One end of a link is full-duplex, the other half-duplex. What is the typical symptom?",o:[
+["Slow performance and late collisions",1,"Верно. Duplex mismatch: сторона half-duplex видит коллизии и тормозит. Проверка: show interfaces."],
+["The link never comes up",0,"Линк поднимается, просто работает плохо — поэтому проблему трудно заметить."],
+["The host gets an APIPA address",0,"APIPA — признак проблемы с DHCP."],
+["DNS stops resolving names",0,"DNS тут ни при чём."]],
+k:"Типичные проблемы: duplex mismatch, неправильный IP/маска/шлюз, DNS. Исправить DNS-кеш: ipconfig /flushdns."},
+
+{m:17,t:1,q:"Which Windows command shows the MAC address, DNS servers and DHCP lease of a PC?",o:[
+["ipconfig /all",1,"Верно. Linux: ip address, macOS: ifconfig."],
+["ipconfig",0,"Только IP, маска и шлюз."],
+["arp -a",0,"ARP-таблица: чужие MAC в сети."],
+["ipconfig /displaydns",0,"Кеш DNS: какие имена уже разрешены."]],
+k:"ipconfig /all, arp -a, ipconfig /displaydns, netstat, tracert, nslookup — основной набор Windows."}
+];
+
+/* ================= EXAM ================= */
+const EX=[
+{m:8,t:1,q:"Which field in the IPv4 header prevents packets from looping endlessly?",o:[["Protocol",0,"Указывает протокол внутри: 6 TCP, 17 UDP, 1 ICMP."],["Time to Live",1,"Верно. −1 на каждом хопе, при 0 — drop + ICMP Time Exceeded."],["Identification",0,"Используется при фрагментации."],["Differentiated Services",0,"Приоритет QoS."]]},
+{m:8,t:1,q:"What does it mean that IP is a best-effort protocol?",o:[["It guarantees delivery of all packets",0,"Гарантию даёт TCP."],["It does not guarantee delivery; upper layers handle reliability",1,"Верно."],["It requires a session before sending",0,"Это connection-oriented (TCP)."],["It works only over Ethernet",0,"IP media independent."]]},
+{m:8,t:1,q:"A router receives a packet with no matching route and no default route. What happens?",o:[["It is dropped",1,"Верно."],["It is flooded out all interfaces",0,"Так делает коммутатор с неизвестным MAC, не роутер."],["It is returned unchanged to the sender",0,"Нет."],["It is buffered until a route appears",0,"Нет."]]},
+{m:8,t:2,q:"Which two routing table entries appear automatically when an interface gets an IP address and is activated? (Choose two.)",o:[["C",1,"Верно: directly connected network."],["L",1,"Верно: local, адрес самого интерфейса /32."],["S",0,"Static — вручную."],["O",0,"OSPF — динамический."],["S*",0,"Static default route — вручную."]]},
+{m:9,t:1,q:"PC1 must send data to a host on a remote network. Whose MAC address does PC1 look up with ARP?",o:[["The remote host",0,"ARP не выходит за пределы LAN."],["The default gateway",1,"Верно."],["The DNS server",0,"DNS тут не нужен."],["The broadcast address",0,"Broadcast — это куда отправляется ARP-запрос, а не чей MAC ищут."]]},
+{m:9,t:1,q:"Which destination MAC address is used in an ARP request?",o:[["FF-FF-FF-FF-FF-FF",1,"Верно: broadcast."],["01-00-5E-00-00-01",0,"Это IPv4 multicast MAC (начинается с 01-00-5E)."],["33-33-00-00-00-01",0,"Это IPv6 multicast MAC (начинается с 33-33)."],["The MAC of the default gateway",0,"Он ещё неизвестен, его и ищут."]]},
+{m:9,t:1,q:"Which IPv6 messages perform the job of ARP?",o:[["RS and RA",0,"Общение с роутером."],["NS and NA",1,"Верно."],["Echo request and echo reply",0,"Это ping."],["Solicit and Advertise",0,"Это DHCPv6."]]},
+{m:9,t:1,q:"An attacker sends forged ARP replies so that traffic is sent to the attacker. What is this called?",o:[["ARP spoofing / poisoning",1,"Верно. Ведёт к MITM, защита — DAI."],["DDoS",0,"Перегрузка."],["Ping sweep",0,"Разведка."],["Buffer overflow",0,"Переполнение памяти программы."]]},
+{m:10,t:1,q:"Which command moves from Router(config-line)# directly to Router#?",o:[["end",1,"Верно: из любого режима конфигурации сразу в #."],["exit",0,"Только на уровень назад: в Router(config)#."],["disable",0,"# → >."],["enable",0,"> → #."]]},
+{m:10,t:1,q:"What is the default state of Cisco router interfaces?",o:[["Administratively down; no shutdown is required",1,"Верно."],["Up and running",0,"Так у портов коммутатора."],["Err-disabled",0,"Это состояние после нарушения (например, port security)."],["Up only if a cable is connected",0,"Без no shutdown не поднимется даже с кабелем."]]},
+{m:10,t:1,q:"Which command encrypts all plaintext passwords in the configuration file?",o:[["enable secret",0,"Хеширует только enable-пароль."],["service password-encryption",1,"Верно."],["password encrypt all",0,"Такой команды нет."],["copy running-config startup-config",0,"Сохранение."]]},
+{m:10,t:1,q:"Which command shows a summary of all interfaces with their IP addresses and status?",o:[["show interfaces",0,"Подробно, не кратко."],["show ip interface brief",1,"Верно."],["show version",0,"Версия IOS, железо."],["show ip route",0,"Маршруты."]]},
+{m:11,t:1,q:"What is the network address of host 172.16.45.200/20?",o:[["172.16.45.0",0,"Это было бы при /24."],["172.16.32.0",1,"Верно. /20 → в третьем октете маска 240, шаг 16: 0, 16, 32, 48… 45 попадает в 32–47. Broadcast 172.16.47.255."],["172.16.40.0",0,"40 не кратно 16."],["172.16.0.0",0,"Это /16."]]},
+{m:11,t:1,q:"How many usable host addresses does a /28 provide?",o:[["16",0,"Всего адресов, без вычета двух."],["14",1,"Верно: 2^4 − 2."],["30",0,"/27."],["6",0,"/29."]]},
+{m:11,t:1,q:"Which IPv4 address is a private address?",o:[["172.32.1.1",0,"Вне 172.16–172.31."],["172.20.5.4",1,"Верно: 172.16.0.0/12."],["192.169.1.1",0,"Не 192.168."],["11.0.0.1",0,"Не 10.x."]]},
+{m:11,t:1,q:"Which subnet mask corresponds to /22?",o:[["255.255.252.0",1,"Верно: 8 + 8 + 6 бит → 11111100 = 252."],["255.255.254.0",0,"/23."],["255.255.248.0",0,"/21."],["255.255.255.252",0,"/30."]]},
+{m:11,t:1,q:"What is the broadcast address of 10.1.1.130/26?",o:[["10.1.1.127",0,"Broadcast предыдущего блока."],["10.1.1.191",1,"Верно. Шаг 64: блок 128–191."],["10.1.1.255",0,"Это /24."],["10.1.1.192",0,"Адрес следующей сети."]]},
+{m:12,t:1,q:"Which is the correct compressed form of FE80:0000:0000:0000:0220:0BFF:FE3C:0012?",o:[["FE80::220:BFF:FE3C:12",1,"Верно."],["FE80::22:BFF:FE3C:12",0,"Убран конечный ноль в 0220 — так нельзя."],["FE8::220:BFF:FE3C:12",0,"FE80 сжимать нельзя: ноль конечный."],["FE80::220::FE3C:12",0,":: дважды."]]},
+{m:12,t:1,q:"Which type of IPv6 address belongs to the FE80::/10 range?",o:[["Global unicast",0,"2000::/3."],["Link-local",1,"Верно."],["Unique local",0,"FC00::/7."],["Multicast",0,"FF00::/8."]]},
+{m:12,t:1,q:"Which command makes a Cisco router forward IPv6 packets and send RA messages?",o:[["ipv6 enable",0,"Только включает IPv6 (и LLA) на интерфейсе."],["ipv6 unicast-routing",1,"Верно."],["ipv6 address autoconfig",0,"Интерфейс сам получает адрес через SLAAC."],["ip routing",0,"Это для IPv4 (на L3-коммутаторах)."]]},
+{m:12,t:2,q:"Which two statements describe the EUI-64 process? (Choose two.)",o:[["FFFE is inserted in the middle of the MAC address",1,"Верно."],["The seventh bit of the first byte is flipped",1,"Верно."],["64 random bits are generated",0,"Так делает Windows (не EUI-64)."],["A 48-bit interface ID is produced",0,"Interface ID — 64 бита."],["A DHCPv6 server is required",0,"EUI-64 работает без сервера."]]},
+{m:12,t:1,q:"Which multicast address do all IPv6-enabled devices join?",o:[["FF02::1",1,"Верно: all-nodes."],["FF02::2",0,"all-routers."],["FF02::1:FF00:0/104",0,"solicited-node."],["FF05::2",0,"site-local all-routers."]]},
+{m:13,t:1,q:"What does an asterisk (*) in tracert output indicate?",o:[["No reply was received within the timeout",1,"Верно."],["The destination was reached",0,"Нет."],["The router has a DNS name",0,"Нет."],["The packet was encrypted",0,"Нет."]]},
+{m:13,t:1,q:"Which ICMP message is sent back when a router decrements TTL to 0?",o:[["Destination unreachable",0,"Нет маршрута/хоста/порта."],["Time exceeded",1,"Верно."],["Echo reply",0,"Ответ на ping."],["Redirect",0,"Лучший первый хоп."]]},
+{m:13,t:1,q:"A successful ping to 127.0.0.1 verifies that:",o:[["The default gateway is reachable",0,"Это проверяет ping шлюза."],["The TCP/IP stack on the host works",1,"Верно."],["DNS works",0,"Нет."],["The cable is connected",0,"Loopback проходит даже без кабеля."]]},
+{m:14,t:1,q:"Which range contains the well-known ports?",o:[["0 – 1023",1,"Верно."],["1024 – 49151",0,"Registered."],["49152 – 65535",0,"Dynamic/private."],["0 – 65535",0,"Это все порты."]]},
+{m:14,t:2,q:"Which two are characteristics of UDP? (Choose two.)",o:[["Low overhead with an 8-byte header",1,"Верно."],["Connectionless with no acknowledgments",1,"Верно."],["Flow control using window size",0,"TCP."],["Reassembles data in order",0,"TCP (по sequence numbers)."],["Three-way handshake",0,"TCP."]]},
+{m:14,t:1,q:"In the second step of the TCP three-way handshake, the server sends:",o:[["SYN",0,"Первый шаг (клиент)."],["SYN, ACK",1,"Верно."],["ACK",0,"Третий шаг (клиент)."],["FIN",0,"Закрытие."]]},
+{m:14,t:1,q:"What uniquely identifies a conversation between a client application and a server application?",o:[["Source and destination MAC addresses",0,"Меняются на каждом хопе."],["The socket pair (IP addresses + port numbers)",1,"Верно."],["The process ID",0,"Локально на хосте."],["The TTL",0,"Нет."]]},
+{m:14,t:1,q:"Which protocol and port does SSH use?",o:[["TCP 23",0,"Telnet (без шифрования)."],["TCP 22",1,"Верно."],["UDP 22",0,"SSH работает по TCP."],["TCP 443",0,"HTTPS."]]},
+{m:15,t:1,q:"Which DHCPv4 message is sent first, and how?",o:[["DHCPREQUEST, unicast",0,"Это третий шаг, и он тоже broadcast."],["DHCPDISCOVER, broadcast",1,"Верно: у клиента ещё нет IP, поэтому 255.255.255.255."],["DHCPOFFER, broadcast",0,"Offer отправляет сервер."],["DHCPACK, unicast",0,"Последний шаг."]]},
+{m:15,t:1,q:"Which protocol does an email client use to send a message to its mail server?",o:[["POP3",0,"Получение."],["IMAP",0,"Получение и синхронизация."],["SMTP",1,"Верно: TCP 25."],["HTTP",0,"Веб."]]},
+{m:15,t:1,q:"Which DNS record identifies the mail server for a domain?",o:[["A",0,"IPv4."],["AAAA",0,"IPv6."],["MX",1,"Верно."],["NS",0,"Name server."]]},
+{m:16,t:1,q:"Which malware looks like a legitimate program but carries a malicious function?",o:[["Worm",0,"Сам распространяется."],["Virus",0,"Прикрепляется к файлу."],["Trojan horse",1,"Верно."],["Ransomware",0,"Шифрует данные ради выкупа (это результат, а не маскировка)."]]},
+{m:16,t:1,q:"Which attack floods a server with traffic from many compromised hosts?",o:[["DDoS",1,"Верно: botnet из «зомби»."],["Reconnaissance",0,"Разведка."],["Trust exploitation",0,"Access attack."],["Phishing",0,"Social engineering."]]},
+{m:16,t:1,q:"Which vty-line command allows only SSH and blocks Telnet?",o:[["login local",0,"Проверка по локальной базе пользователей."],["transport input ssh",1,"Верно."],["ip ssh version 2",0,"Выбирает версию SSH."],["crypto key generate rsa",0,"Генерирует ключи."]]},
+{m:16,t:3,q:"What are the three components of AAA? (Choose three.)",o:[["Authentication",1,"Кто ты."],["Authorization",1,"Что тебе можно."],["Accounting",1,"Что ты делал."],["Auditing",0,"Не входит."],["Availability",0,"Из триады CIA, не AAA."]]},
+{m:17,t:1,q:"A PC shows the address 169.254.33.7. What should be checked first?",o:[["Connectivity to the DHCP server",1,"Верно: APIPA = DHCP не ответил."],["The DNS cache",0,"Не связано с получением адреса."],["The TCP window size",0,"Не связано."],["The ARP table of the router",0,"Не первое."]]},
+{m:17,t:1,q:"Which troubleshooting approach starts at the application layer and works down?",o:[["Bottom-up",0,"Снизу вверх."],["Top-down",1,"Верно."],["Divide-and-conquer",0,"С середины."],["Substitution",0,"Замена компонента — это метод, а не подход по уровням OSI."]]},
+{m:17,t:1,q:"Which traffic should receive the highest priority in a small network?",o:[["Email",0,"Самый низкий приоритет."],["Voice",1,"Верно: real-time."],["FTP",0,"Не чувствителен к задержкам."],["Web",0,"Средний приоритет."]]}
+];
+
+const OPEN=[
+{q:"Compare TCP and UDP: connection, reliability, header size, flow control. Describe the TCP three-way handshake and name two applications (with ports) for each protocol.",pts:10,
+model:"<p><b>TCP</b>: connection-oriented (сначала three-way handshake), reliable (sequence numbers, ACK, retransmission), доставляет по порядку, flow control через window size, stateful, заголовок 20 байт. Примеры: HTTP 80, HTTPS 443, SSH 22, SMTP 25, FTP 20/21.</p><p><b>UDP</b>: connectionless, best effort, без ACK и без контроля порядка, stateless, заголовок 8 байт (src port, dst port, length, checksum), минимальные задержки. Примеры: DNS 53, DHCP 67/68, TFTP 69, SNMP 161, VoIP.</p><p><b>Handshake</b>: 1) клиент → SYN (seq = x); 2) сервер → SYN, ACK (seq = y, ack = x + 1); 3) клиент → ACK (ack = y + 1). Закрытие: FIN → ACK → FIN → ACK.</p>",
+rub:[["Connection-oriented vs connectionless",2],["Reliability: seq/ack/retransmission vs best effort",2],["Header 20 vs 8 bytes + flow control (window)",2],["Three-way handshake SYN → SYN,ACK → ACK",2],["По 2 приложения с правильными портами",2]]},
+{q:"Network 192.168.50.0/24 must be divided with VLSM for LAN A (50 hosts), LAN B (20 hosts), LAN C (10 hosts) and one point-to-point WAN link. For each subnet give the network address, prefix, first and last host and broadcast address.",pts:10,
+model:"<p>Распределяем от больших к маленьким:</p><table><tr><th>Подсеть</th><th>Сеть</th><th>Первый</th><th>Последний</th><th>Broadcast</th></tr><tr><td>LAN A (50)</td><td>192.168.50.0/26</td><td>.1</td><td>.62</td><td>.63</td></tr><tr><td>LAN B (20)</td><td>192.168.50.64/27</td><td>.65</td><td>.94</td><td>.95</td></tr><tr><td>LAN C (10)</td><td>192.168.50.96/28</td><td>.97</td><td>.110</td><td>.111</td></tr><tr><td>WAN (2)</td><td>192.168.50.112/30</td><td>.113</td><td>.114</td><td>.115</td></tr></table><p>Логика: 50 → 2^6 − 2 = 62 (/26); 20 → 2^5 − 2 = 30 (/27); 10 → 2^4 − 2 = 14 (/28); 2 → 2^2 − 2 = 2 (/30). Каждая следующая подсеть начинается сразу после broadcast предыдущей.</p>",
+rub:[["Правильный выбор масок /26 /27 /28 /30",3],["Подсети идут по порядку от большей, без перекрытий",2],["Правильные адреса сетей",2],["Правильные first/last host",2],["Правильные broadcast",1]]}
+];
+
+/* ================= state ================= */
+const KEY="net-endterm-v1";
+let S={best:{},exam:null};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const V=$("#view");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L="ABCDEF";
+const tx=s=>esc(s).replace(/(\d+)\^(\d+)/g,"$1<sup>$2</sup>");
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+
+/* ================= faceplate ================= */
+const SH={8:"L3",9:"ARP/ND",10:"Router",11:"IPv4",12:"IPv6",13:"ICMP",14:"TCP/UDP",15:"Apps",16:"Security",17:"SmallNet"};
+function plate(){
+ let done=0;
+ const ports=MODS.map(M=>{const b=S.best["m"+M.n];let c="";if(b!=null){c=b>=80?"on":b>=50?"mid":"low";if(b>=80)done++}
+  return `<button class="port" data-go="m${M.n}" aria-label="Модуль ${M.n}: ${M.t}"><span class="led ${c}"></span><span class="rj"></span><b>${M.n}</b><small>${SH[M.n]}</small></button>`}).join("");
+ const ex=S.exam&&S.exam.res!=null?S.exam.res:null;
+ const ec=ex==null?"":ex>=80?"on":ex>=50?"mid":"low";
+ $("#ports").innerHTML=ports+`<button class="port con" data-go="exam" aria-label="Пробный эндтерм"><span class="led ${ec}"></span><span class="rj"></span><b>EX</b><small>console</small></button>`;
+ $("#stat").textContent="модулей ≥80%: "+done+" / 10";
+}
+
+/* ================= visuals ================= */
+const toInt=ip=>ip.split(".").reduce((a,o)=>(a*256)+(+o),0)>>>0;
+const toIp=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join(".");
+function subnetHTML(v){
+ const m=/^\s*(\d{1,3}(?:\.\d{1,3}){3})\s*\/\s*(\d{1,2})\s*$/.exec(v||"");
+ if(!m||m[1].split(".").some(o=>+o>255)||+m[2]>32)return `<p class="note">Введи адрес в виде 192.168.10.77/27</p>`;
+ const ip=toInt(m[1]),p=+m[2];
+ const mask=p?(0xFFFFFFFF<<(32-p))>>>0:0,net=(ip&mask)>>>0,bc=(net|(~mask>>>0))>>>0;
+ const bin=n=>{let o=[];for(let k=0;k<4;k++){let s="";for(let b=0;b<8;b++){const i=k*8+b;const bit=(n>>>(31-i))&1;s+=`<span class="${i<p?"bn":"bh"}">${bit}</span>`}o.push(`<span class="o">${s}</span>`)}return o.join("<span>.</span>")};
+ const h=32-p,hosts=h>=2?2**h-2:h===1?2:1;
+ let line="";
+ if(p%8&&p<32){const oi=Math.floor(p/8),blk=2**(8-p%8),val=(ip>>>(24-oi*8))&255,n=256/blk;
+  if(n<=16)line=`<div class="note">Октет №${oi+1} делится на блоки по ${blk} (256 − ${256-blk}):</div><div class="line8">${Array.from({length:n},(_,i)=>`<div class="${val>=i*blk&&val<(i+1)*blk?"cur":""}">${i*blk}</div>`).join("")}</div>`;
+  else line=`<div class="note">Октет №${oi+1}: шаг блока ${blk}, твой блок ${Math.floor(val/blk)*blk} – ${Math.floor(val/blk)*blk+blk-1}.</div>`}
+ return `<div class="bits"><span>IP</span><div class="r">${bin(ip)}</div><span>Mask /${p}</span><div class="r">${bin(mask)}</div><span>AND = Network</span><div class="r">${bin(net)}</div><span>Broadcast</span><div class="r">${bin(bc)}</div></div>
+ <div class="note"><span class="bn">синие</span> биты — сеть (не меняются), <span class="bh">оранжевые</span> — хост. Network = все биты хоста 0, broadcast = все 1.</div>${line}
+ <div class="chips"><div class="chip">Network<b>${toIp(net)}</b></div><div class="chip">First host<b>${p<31?toIp(net+1):toIp(net)}</b></div><div class="chip">Last host<b>${p<31?toIp(bc-1):toIp(bc)}</b></div><div class="chip">Broadcast<b>${toIp(bc)}</b></div><div class="chip">Mask<b>${toIp(mask)}</b></div><div class="chip">Хостов 2<sup>${h}</sup> − 2<b>${hosts}</b></div></div>`;
+}
+function v6HTML(v){
+ let s=(v||"").trim().toUpperCase();
+ if(!/^[0-9A-F:]+$/.test(s)||(s.match(/::/g)||[]).length>1)return `<p class="note">Введи IPv6-адрес, например 2001:0DB8:0000:0000:0000:00A0:0000:0001</p>`;
+ let g;
+ if(s.includes("::")){const[a,b]=s.split("::");const A=a?a.split(":"):[],B=b?b.split(":"):[];g=[...A,...Array(8-A.length-B.length).fill("0"),...B]}else g=s.split(":");
+ if(g.length!==8||g.some(x=>!x||x.length>4))return `<p class="note">Нужно ровно 8 хекстетов по 1–4 hex-символа.</p>`;
+ const full=g.map(x=>x.padStart(4,"0")),st=g.map(x=>x.replace(/^0+(?=.)/,""));
+ let bs=-1,bl=0;for(let i=0;i<8;){if(st[i]==="0"){let j=i;while(j<8&&st[j]==="0")j++;if(j-i>bl&&j-i>=2){bs=i;bl=j-i}i=j}else i++}
+ const c1=full.map((x,i)=>{const z=x.length-x.replace(/^0+(?=.)/,"").length;return `<span class="bh">${x.slice(0,z)}</span>${x.slice(z)}`}).join(":");
+ const c2=st.map((x,i)=>i>=bs&&i<bs+bl?`<span class="bn">${x}</span>`:x).join(":");
+ let res=bs<0?st.join(":"):(st.slice(0,bs).join(":")+"::"+st.slice(bs+bl).join(":"));
+ return `<div class="bits"><span>Полный</span><div class="r">${c1}</div><span>Шаг 1</span><div class="r">${st.join(":")}</div><span>Шаг 2</span><div class="r">${c2}</div><span>Итог</span><div class="r"><b>${res}</b></div></div>
+ <p class="note"><span class="bh">Оранжевые</span> нули — ведущие, их убираем. <span class="bn">Синие</span> — самая длинная цепочка нулевых хекстетов, она превращается в :: (только один раз).</p>`;
+}
+function euiHTML(v){
+ const h=(v||"").replace(/[^0-9a-fA-F]/g,"").toUpperCase();
+ if(h.length!==12)return `<p class="note">Введи MAC из 12 hex-символов, например FC:99:47:75:CE:E0</p>`;
+ const b0=parseInt(h.slice(0,2),16),f=b0^2,fb=f.toString(16).toUpperCase().padStart(2,"0");
+ const bits=n=>n.toString(2).padStart(8,"0").split("").map((x,i)=>i===6?`<span class="bh">${x}</span>`:x).join("");
+ const id=fb+h.slice(2,6)+"FFFE"+h.slice(6);
+ const g=id.match(/.{4}/g).join(":");
+ return `<div class="bits"><span>1. MAC</span><div class="r"><span class="o">${h.slice(0,6)}</span> | <span class="o">${h.slice(6)}</span></div><span>2. + FFFE</span><div class="r"><span class="o">${h.slice(0,6)}</span><span class="bn">FFFE</span><span class="o">${h.slice(6)}</span></div><span>3. 7-й бит</span><div class="r">${h.slice(0,2)} = ${bits(b0)} → ${bits(f)} = <b>${fb}</b></div><span>Interface ID</span><div class="r"><b>${g}</b></div><span>С префиксом</span><div class="r">2001:DB8:ACAD:1:${g}</div></div>
+ <p class="note">7-й бит (U/L bit) показывает, глобальный это MAC или локальный; при EUI-64 его инвертируют.</p>`;
+}
+const seq=(a,b,rows)=>`<div class="seq">${rows.map(r=>r[0]==="-"?`<div class="gap">${r[1]}</div>`:`<div class="a">${a}</div><div class="m">${r[1]}<div class="ln ${r[0]===">"?"r":"l"}"></div><small>${r[2]||""}</small></div><div class="a">${b}</div>`).join("")}</div>`;
+const VIS={
+hop:()=>`<h4>Что меняется на каждом хопе</h4><div class="flow"><div class="node"><b>PC1</b>192.168.10.10</div><div class="link">MAC PC1 → R1<div class="ln r"></div>кадр 1</div><div class="node"><b>R1</b>роутер</div><div class="link">MAC R1 → R2<div class="ln r"></div>кадр 2</div><div class="node"><b>R2</b>роутер</div><div class="link">MAC R2 → Srv<div class="ln r"></div>кадр 3</div><div class="node"><b>Server</b>10.1.1.10</div></div><div class="ipbar">IP: src 192.168.10.10 → dst 10.1.1.10 — один и тот же на всём пути</div><p class="note">Роутер снимает старый кадр, смотрит dst IP в таблице маршрутизации, уменьшает TTL и собирает новый кадр со своими MAC.</p>`,
+lpm:()=>{const R=[["S","10.0.0.0/8",8],["O","10.1.0.0/16",16],["C","10.1.1.0/24",24],["S*","0.0.0.0/0",0]];return `<h4>Longest prefix match для 10.1.1.50</h4><table class="rt">${R.map(r=>`<tr class="${r[2]===24?"win":""}"><td>${r[0]}</td><td>${r[1]}</td><td style="width:55%"><div class="cells">${Array.from({length:32},(_,i)=>`<i class="${i<r[2]?"m":""}"></i>`).join("")}</div></td><td>${r[2]} бит</td></tr>`).join("")}</table><p class="note">Синие клетки — сколько бит адреса совпало с маршрутом. Все четыре подходят, побеждает самый длинный (/24). Без единого подходящего маршрута и без S* пакет был бы отброшен.</p>`},
+arp:()=>`<h4>ARP: найти MAC по IP</h4>${seq("PC1","Все в LAN",[[">","ARP Request: кто 192.168.10.12?","dst MAC FF:FF:FF:FF:FF:FF — broadcast, получают все"],["-","PC2 и PC4 видят чужой IP и игнорируют запрос"],["<","ARP Reply от PC3: мой MAC 00-0C-…","unicast, только PC1"],["-","PC1 записывает 192.168.10.12 ↔ MAC в ARP-таблицу (arp -a)"]])}`,
+nd:()=>`<h4>IPv6 Neighbor Discovery вместо ARP</h4>${seq("Host A","Host B",[[">","NS → FF02::1:FF00:10","solicited-node multicast: FF02::1:FF + последние 24 бита адреса B"],["<","NA: мой MAC …","unicast"],["-","DAD: Host A шлёт NS на СВОЙ адрес; пришёл NA → адрес занят"]])}`,
+modes:()=>`<h4>Режимы CLI и переходы</h4><ol class="steps"><li><code>Router&gt;</code> user EXEC: только просмотр. <b>enable</b> → вверх</li><li><code>Router#</code> privileged EXEC: show, copy, reload. <b>configure terminal</b> → вверх, <b>disable</b> → вниз</li><li><code>Router(config)#</code> global config: hostname, enable secret, banner motd. <b>interface g0/0</b> или <b>line vty 0 4</b> → вверх</li><li><code>Router(config-if)#</code> настройка интерфейса. <b>exit</b> = на уровень вниз, <b>end</b> / Ctrl+Z = сразу в #</li></ol>`,
+subnet:p=>`<h4>Калькулятор подсети: меняй адрес и смотри биты</h4><input data-calc="subnet" value="${esc(p)}" aria-label="IP/префикс"><div data-out>${subnetHTML(p)}</div>`,
+v6comp:p=>`<h4>Сжатие IPv6 по шагам</h4><input data-calc="v6" value="${esc(p)}" aria-label="IPv6" style="max-width:100%"><div data-out>${v6HTML(p)}</div>`,
+eui:p=>`<h4>EUI-64 по шагам</h4><input data-calc="eui" value="${esc(p)}" aria-label="MAC"><div data-out>${euiHTML(p)}</div>`,
+vlsm:()=>{const B=[["A: 60 хостов","/26",64,"#1d4ed8",".0–.63"],["B: 25","/27",32,"#0f7a45",".64–.95"],["WAN","/30",4,"#b45309",".96–.99"],["свободно","",156,"#7b8794",".100–.255"]];return `<h4>VLSM: 192.168.20.0/24 по размеру</h4><div class="seg">${B.map(b=>`<div style="flex:${b[2]};background:${b[3]}">${b[0]} ${b[1]}<small>${b[4]}</small></div>`).join("")}</div><p class="note">Ширина полос пропорциональна числу адресов. Сначала самая большая подсеть, следующая начинается сразу после broadcast предыдущей.</p>`},
+gua:()=>`<h4>Структура GUA</h4><div class="seg"><div style="flex:48;background:#1d4ed8">Global Routing Prefix<small>48 бит, выдаёт провайдер</small></div><div style="flex:16;background:#0f7a45">Subnet ID<small>16 бит</small></div><div style="flex:64;background:#b45309">Interface ID<small>64 бита</small></div></div><p class="note">2001:0DB8:ACAD | 0001 | 0000:0000:0000:0010. 16 бит Subnet ID → 2^16 = 65 536 подсетей /64.</p>`,
+ra:()=>`<h4>Три способа, которые сообщает RA</h4><div class="cards3"><div><b>SLAAC only</b>A = 1, O = 0, M = 0. Адрес строится из префикса RA, шлюз = LLA роутера. DHCPv6 не нужен.</div><div><b>SLAAC + stateless DHCPv6</b>A = 1, O = 1. Адрес через SLAAC, DNS и домен от DHCPv6. Сервер не помнит адреса.</div><div><b>Stateful DHCPv6</b>M = 1. Адрес и всё остальное выдаёт DHCPv6, как в IPv4. Шлюз всё равно из RA.</div></div>`,
+tracert:()=>`<h4>Как tracert находит хопы</h4>${seq("PC","R1 · R2 · Server",[[">","TTL = 1","R1 уменьшает до 0 и отбрасывает"],["<","ICMP Time Exceeded от R1","хоп 1 + RTT"],[">","TTL = 2","R1 → 1, R2 → 0"],["<","ICMP Time Exceeded от R2","хоп 2"],[">","TTL = 3","доходит до сервера"],["<","Echo Reply / Port Unreachable от Server","трасса закончена"]])}`,
+hs:()=>`<h4>TCP: открытие и закрытие</h4>${seq("Client","Server",[[">","SYN  seq=100","хочу соединиться"],["<","SYN, ACK  seq=300 ack=101","SYN «весит» 1, поэтому 101"],[">","ACK  ack=301","соединение установлено"],["-","данные: seq=101, 50 байт → сервер отвечает ack=151"],[">","FIN","клиент закончил"],["<","ACK",""],["<","FIN","сервер закончил"],[">","ACK","сессия закрыта"]])}`,
+ports:()=>`<h4>Диапазоны портов</h4><div class="seg"><div style="flex:1.1;background:#1d4ed8">0 – 1023<small>well-known: 22, 25, 53, 80, 443</small></div><div style="flex:1.6;background:#0f7a45">1024 – 49151<small>registered: 1433, 3389</small></div><div style="flex:1.1;background:#b45309">49152 – 65535<small>dynamic: source порт клиента</small></div></div><p class="note">Ширины не в масштабе. Сервер слушает well-known, клиент берёт случайный dynamic.</p>`,
+dora:()=>`<h4>DHCPv4: DORA</h4>${seq("Client","DHCP server",[[">","DHCPDISCOVER","broadcast 255.255.255.255, у клиента ещё нет IP"],["<","DHCPOFFER","предлагаю 192.168.1.20"],[">","DHCPREQUEST","broadcast: беру это предложение"],["<","DHCPACK","подтверждаю аренду (lease)"]])}<p class="note">UDP: сервер 67, клиент 68.</p>`,
+email:()=>`<h4>Путь письма</h4><div class="flow"><div class="node"><b>Клиент A</b>отправитель</div><div class="link">SMTP 25<div class="ln r"></div></div><div class="node"><b>Сервер A</b></div><div class="link">SMTP 25<div class="ln r"></div></div><div class="node"><b>Сервер B</b></div><div class="link">POP3 110 / IMAP 143<div class="ln l"></div></div><div class="node"><b>Клиент B</b>получатель</div></div><p class="note">SMTP только отправляет. Забирает почту получатель: POP3 (скачать и удалить) или IMAP (держать на сервере).</p>`,
+dns:()=>`<h4>Иерархия DNS</h4><ol class="steps"><li>Root (.) — корневые серверы знают, где TLD</li><li>TLD: .com, .org, .kz — знают, где домен</li><li>Домен kbtu.kz — авторитетный сервер (NS) хранит записи A, AAAA, MX</li></ol><p class="note">Клиент спрашивает свой DNS-сервер (UDP 53), тот проходит иерархию и кеширует ответ.</p>`,
+ssh:()=>`<h4>Настройка SSH по шагам</h4><div class="cli"><span class="p">R(config)#</span> hostname R1            <span class="c">! не «Router»</span>
+<span class="p">R1(config)#</span> ip domain-name kbtu.kz
+<span class="p">R1(config)#</span> crypto key generate rsa  <span class="c">! modulus 1024</span>
+<span class="p">R1(config)#</span> ip ssh version 2
+<span class="p">R1(config)#</span> username admin secret Str0ng!
+<span class="p">R1(config)#</span> line vty 0 4
+<span class="p">R1(config-line)#</span> transport input ssh  <span class="c">! только SSH</span>
+<span class="p">R1(config-line)#</span> login local          <span class="c">! логин из username</span></div>`,
+trouble:()=>`<h4>Структурный траблшутинг</h4><ol class="steps"><li>Identify the problem</li><li>Establish a theory of probable causes</li><li>Test the theory</li><li>Establish a plan of action and implement</li><li>Verify the solution</li><li>Document findings</li></ol><div class="cards3" style="margin-top:10px"><div><b>Bottom-up</b>с Layer 1 вверх: кабели, лампочки</div><div><b>Top-down</b>с приложения вниз</div><div><b>Divide-and-conquer</b>с середины (ping), дальше вверх или вниз</div></div>`
+};
+function vis(key){if(!key)return "";const i=key.indexOf(":");const n=i<0?key:key.slice(0,i),p=i<0?"":key.slice(i+1);return VIS[n]?`<div class="vis">${VIS[n](p)}</div>`:""}
+document.addEventListener("input",e=>{const t=e.target,c=t.dataset.calc;if(!c)return;const o=t.parentElement.querySelector("[data-out]");o.innerHTML=c==="subnet"?subnetHTML(t.value):c==="v6"?v6HTML(t.value):euiHTML(t.value)});
+
+/* ================= question renderer ================= */
+function optHTML(q,ord,sel,checked){
+ return ord.map((oi,k)=>{const o=q.o[oi],s=sel.includes(oi);
+  if(!checked)return `<button class="opt ${s?"sel":""}" data-pick="${oi}"><span class="l">${L[k]}</span>${tx(o[0])}</button>`;
+  const c=o[1]&&s?"hit":o[1]?"miss":s?"bad":"plain",tg=o[1]&&s?"верно":o[1]?"правильный, не выбран":s?"неверно":"";
+  return `<div class="opt done ${c}"><span class="l">${L[k]}</span>${tg?`<span class="tag">${tg}</span>`:""}${tx(o[0])}<span class="ex">${tx(o[2])}</span></div>`}).join("");
+}
+const right=(q,sel)=>{const c=q.o.map((o,i)=>o[1]?i:-1).filter(i=>i>=0);return c.length===sel.length&&c.every(i=>sel.includes(i))};
+function hdr(a,b,c,d){return `<div class="hdr"><div><span>module</span>${a}</div><div><span>seq</span>${b}</div><div><span>type</span>${c}</div><div><span>score</span>${d}</div></div>`}
+
+/* ================= module quiz ================= */
+let QS=null;
+function startMod(n,only){
+ const list=(only||Q.filter(q=>q.m===n)).map(q=>({q,ord:shuf(q.o.map((_,i)=>i)),sel:[],done:false,ok:false}));
+ QS={n,list,i:0};renderMod();
+}
+function renderMod(){
+ if(QS.i>=QS.list.length)return renderModEnd();
+ const{n,list,i}=QS,M=MODS.find(x=>x.n===n),it=list[i],q=it.q;
+ const sc=list.filter(x=>x.ok).length,dn=list.filter(x=>x.done).length;
+ V.innerHTML=`<div class="crumb"><button class="btn" data-go="home">← Все модули</button><span class="num">Модуль ${n} · ${esc(M.t)}</span></div>
+ <div class="bar"><i style="width:${pct(dn,list.length)}%"></i></div>
+ <div class="pkt">${hdr(n,`${i+1}/${list.length}`,q.t>1?"choose "+q.t:"single",`${sc}/${dn}`)}<div class="body">
+ <p class="q">${esc(q.q)}</p>${q.t>1&&!it.done?`<span class="need">Выбери ${q.t}</span>`:""}
+ ${it.done?`<div class="verdict ${it.ok?"y":"n"}">${it.ok?"Верно":"Неверно"}: ниже разбор каждого варианта</div>`:""}
+ <div>${optHTML(q,it.ord,it.sel,it.done)}</div>
+ ${it.done?`<div class="key"><b>Вывод</b>${tx(q.k)}</div>${vis(q.v)}`:""}
+ <div class="acts"><button class="btn" data-act="prev" ${i?"":"disabled"}>← Назад</button>
+ ${it.done?`<button class="btn pri" data-act="next">${i+1<list.length?"Следующий →":"Результат"}</button>`:`<button class="btn pri" data-act="check" ${it.sel.length===q.t?"":"disabled"}>Проверить</button>`}</div>
+ </div></div>`;
+}
+function renderModEnd(){
+ const{n,list}=QS,ok=list.filter(x=>x.ok).length,p=pct(ok,list.length);
+ if(list.length===Q.filter(q=>q.m===n).length){S.best["m"+n]=Math.max(S.best["m"+n]||0,p);save();plate()}
+ const wrong=list.filter(x=>!x.ok);
+ V.innerHTML=`<div class="crumb"><button class="btn" data-go="home">← Все модули</button></div><h2>Модуль ${n}: ${ok} из ${list.length} (${p}%)</h2>
+ <p class="lead">${p>=80?"Порт горит зелёным. Можно переходить к следующему модулю или к пробному эндтерму.":"Пройди ошибки ещё раз: разборы каждого варианта закрывают пробелы быстрее, чем чтение конспекта."}</p>
+ <div class="acts" style="justify-content:flex-start">${wrong.length?`<button class="btn pri" data-act="retryWrong">Повторить ошибки (${wrong.length})</button>`:""}<button class="btn" data-act="retryAll">Пройти заново</button>${n<17?`<button class="btn" data-go="m${n+1}">Модуль ${n+1} →</button>`:`<button class="btn" data-go="exam">Пробный эндтерм →</button>`}</div>`;
+}
+
+/* ================= exam ================= */
+const ALL=EX.length+OPEN.length;
+function newExam(){S.exam={ans:{},open:["",""],rub:[[],[]],i:0,start:Date.now(),sub:false,res:null};save()}
+let tick=null;
+function renderExam(){
+ const E=S.exam;
+ if(!E){V.innerHTML=`<div class="crumb"><button class="btn" data-go="home">← Все модули</button></div><h2>Пробный эндтерм</h2>
+ <p class="lead">Формат как на мидтерме. Part A: 40 вопросов с выбором (по 2 балла, в «Choose two/three» засчитывается только полностью верный ответ). Part B: 2 открытых вопроса по 10 баллов, их ты оцениваешь сам по эталону и критериям. Всего 100 баллов, время 80 минут. Разборы откроются после сдачи.</p>
+ <button class="btn pri" data-act="examStart">Начать эндтерм</button>`;return}
+ const i=E.i,navs=Array.from({length:ALL},(_,k)=>{let c=k===i?"c ":"";if(E.sub&&k<EX.length)c+=right(EX[k],E.ans[k]||[])?"y":"n";else if(k<EX.length?(E.ans[k]||[]).length:E.open[k-EX.length].trim())c+="a";return `<button class="${c}" data-ej="${k}">${k+1}</button>`}).join("");
+ let body;
+ if(i<EX.length){const q=EX[i],sel=E.ans[i]||[];const ord=q.o.map((_,k)=>k);
+  body=`<div class="pkt">${hdr(q.m,`${i+1}/${ALL}`,q.t>1?"choose "+q.t:"single","Part A · 2 pts")}<div class="body"><p class="q">${i+1}. ${esc(q.q)}</p>${q.t>1&&!E.sub?`<span class="need">Выбери ${q.t}</span>`:""}
+  ${E.sub?`<div class="verdict ${right(q,sel)?"y":"n"}">${right(q,sel)?"Верно, +2":"Неверно, 0"}</div>`:""}<div>${optHTML(q,ord,sel,E.sub)}</div>
+  ${E.sub?`<div class="key"><b>Повторить</b>Модуль ${q.m}: ${esc(MODS.find(x=>x.n===q.m).t)}. <a href="#m${q.m}">Открыть квиз модуля</a></div>`:""}`;
+ }else{const k=i-EX.length,o=OPEN[k];
+  body=`<div class="pkt">${hdr("B",`${i+1}/${ALL}`,"open",`${o.pts} pts`)}<div class="body"><p class="q">${i+1}. ${esc(o.q)}</p>
+  <textarea data-open="${k}" placeholder="Пиши ответ здесь (сохраняется в браузере)" ${E.sub?"readonly":""}>${esc(E.open[k])}</textarea>
+  ${E.sub?`<h4 style="margin:16px 0 8px">Эталонный ответ</h4><div class="model">${o.model.replace(/(\d+)\^(\d+)/g,"$1<sup>$2</sup>")}</div><h4 style="margin:16px 0 4px">Оцени себя</h4><div class="rub">${o.rub.map((r,j)=>`<label><input type="checkbox" data-rub="${k}:${j}" ${E.rub[k].includes(j)?"checked":""}><span>${esc(r[0])} <b>(${r[1]})</b></span></label>`).join("")}</div>`:""}`;
+ }
+ const left=Math.max(0,80*60-Math.floor((Date.now()-E.start)/1000));
+ V.innerHTML=`<div class="crumb"><button class="btn" data-go="home">← Модули</button><span class="timer" id="tm">${E.sub?"сдано":fmt(left)}</span>${E.sub?`<button class="btn" data-act="examRes">Результаты</button><button class="btn" data-act="examReset">Новая попытка</button>`:`<button class="btn pri" data-act="examSubmit">Сдать</button>`}</div>
+ <div class="nav">${navs}</div>${body}
+ <div class="acts"><button class="btn" data-act="eprev" ${i?"":"disabled"}>← Назад</button><button class="btn pri" data-act="enext" ${i<ALL-1?"":"disabled"}>Далее →</button></div></div></div>`;
+ clearInterval(tick);if(!E.sub)tick=setInterval(()=>{const el=$("#tm");if(!el){clearInterval(tick);return}const l=Math.max(0,80*60-Math.floor((Date.now()-S.exam.start)/1000));el.textContent=fmt(l)},1000);
+}
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+function examScore(){const E=S.exam;const a=EX.reduce((t,q,k)=>t+(right(q,E.ans[k]||[])?2:0),0);const b=OPEN.reduce((t,o,k)=>t+E.rub[k].reduce((u,j)=>u+o.rub[j][1],0),0);return{a,b}}
+function renderExamRes(){
+ const E=S.exam,{a,b}=examScore();E.res=a+b;save();plate();
+ const per=MODS.map(M=>{const qs=EX.map((q,k)=>[q,k]).filter(x=>x[0].m===M.n);const ok=qs.filter(x=>right(x[0],E.ans[x[1]]||[])).length;return[M,ok,qs.length]});
+ V.innerHTML=`<div class="crumb"><button class="btn" data-go="home">← Модули</button><button class="btn" data-act="examReview">Разбор вопросов</button><button class="btn" data-act="examReset">Новая попытка</button></div>
+ <h2>Итог пробного эндтерма</h2><div class="score"><div><b>${a+b}</b><span>из 100</span></div><div><b>${a}</b><span>Part A из 80</span></div><div><b>${b}</b><span>Part B из 20 (самооценка)</span></div></div>
+ <p class="lead">Part B оценивается галочками в открытых вопросах 41 и 42 — открой их в разборе. Ниже результат по модулям: красные полосы показывают, какой квиз пройти ещё раз.</p>
+ ${per.map(([M,ok,t])=>{const p=pct(ok,t);return `<div class="mrow"><a href="#m${M.n}">Модуль ${M.n}</a><div class="t"><i style="width:${p}%;background:${p>=80?"var(--ok)":p>=50?"var(--warn)":"var(--bad)"}"></i></div><span>${ok}/${t}</span></div>`}).join("")}`;
+}
+
+/* ================= home ================= */
+function renderHome(){
+ const ex=S.exam&&S.exam.res!=null?S.exam.res:null;
+ V.innerHTML=`<h2>Выбери порт</h2><p class="lead">Квизы по модулям построены так, чтобы один вопрос закрывал сразу несколько фактов: после ответа открывается разбор каждого варианта, вывод и, для сложных тем, интерактивная схема. Потом проверь себя на пробном эндтерме.</p>
+ <div class="grid">${MODS.map(M=>{const b=S.best["m"+M.n],c=Q.filter(q=>q.m===M.n).length;return `<button class="mcard" data-go="m${M.n}"><span class="num">MODULE ${M.n}</span><h3>${esc(M.t)}</h3><p>${esc(M.s)}</p><div class="row"><span>${c} вопросов</span><span>${b!=null?"лучший: "+b+"%":"не пройден"}</span></div></button>`}).join("")}
+ <button class="mcard exam-card" data-go="exam"><span class="num">CONSOLE · EXAM</span><h3>Пробный эндтерм: 40 тестовых + 2 открытых, 100 баллов</h3><p>Как мидтерм: Part A с «Choose two/three», Part B с эталонами и критериями оценки. Таймер 80 минут.</p><div class="row"><span>модули 8–17</span><span>${ex!=null?"последний результат: "+ex+"/100":"не сдан"}</span></div></button></div>`;
+}
+
+/* ================= router & events ================= */
+function route(){
+ const h=location.hash.slice(1);clearInterval(tick);document.body.classList.toggle("sub",!!h&&h!=="home");
+ const m=/^m(\d+)$/.exec(h);
+ if(m&&MODS.some(x=>x.n===+m[1]))startMod(+m[1]);
+ else if(h==="exam")renderExam();
+ else renderHome();
+ window.scrollTo(0,0);
+}
+document.addEventListener("click",e=>{
+ const g=e.target.closest("[data-go]");if(g){const h="#"+g.dataset.go;if(location.hash===h)route();else location.hash=h;return}
+ const p=e.target.closest("[data-pick]");
+ if(p&&QS&&location.hash.startsWith("#m")){const it=QS.list[QS.i];if(it.done)return;const oi=+p.dataset.pick;
+  if(it.q.t===1)it.sel=[oi];else it.sel=it.sel.includes(oi)?it.sel.filter(x=>x!==oi):it.sel.length<it.q.t?[...it.sel,oi]:it.sel;renderMod();return}
+ if(p&&S.exam&&!S.exam.sub){const E=S.exam,q=EX[E.i],oi=+p.dataset.pick,s=E.ans[E.i]||[];
+  E.ans[E.i]=q.t===1?[oi]:s.includes(oi)?s.filter(x=>x!==oi):s.length<q.t?[...s,oi]:s;save();renderExam();return}
+ const j=e.target.closest("[data-ej]");if(j){S.exam.i=+j.dataset.ej;save();renderExam();return}
+ const a=e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;
+ if(act==="check"){const it=QS.list[QS.i];it.done=true;it.ok=right(it.q,it.sel);renderMod()}
+ else if(act==="next"){QS.i++;renderMod();window.scrollTo(0,0)}
+ else if(act==="prev"){QS.i--;renderMod()}
+ else if(act==="retryWrong"){startMod(QS.n,QS.list.filter(x=>!x.ok).map(x=>x.q))}
+ else if(act==="retryAll"){startMod(QS.n)}
+ else if(act==="examStart"){newExam();renderExam()}
+ else if(act==="enext"){S.exam.i++;save();renderExam();window.scrollTo(0,0)}
+ else if(act==="eprev"){S.exam.i--;save();renderExam()}
+ else if(act==="examSubmit"){const n=EX.filter((q,k)=>!(S.exam.ans[k]||[]).length).length;
+  if(n&&!a.dataset.sure){a.dataset.sure=1;a.textContent="Без ответа: "+n+". Сдать всё равно?";return}
+  S.exam.sub=true;save();renderExamRes()}
+ else if(act==="examRes")renderExamRes();
+ else if(act==="examReview"){S.exam.i=0;save();renderExam()}
+ else if(act==="examReset"){if(!a.dataset.sure){a.dataset.sure=1;a.textContent="Точно начать заново?";return}newExam();renderExam()}
+});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.open!=null&&S.exam){S.exam.open[+t.dataset.open]=t.value;save()}});
+document.addEventListener("change",e=>{const t=e.target;if(!t.dataset.rub)return;const[k,j]=t.dataset.rub.split(":").map(Number);const r=S.exam.rub[k];S.exam.rub[k]=t.checked?[...new Set([...r,j])]:r.filter(x=>x!==j);S.exam.res=null;save()});
+window.addEventListener("hashchange",route);
+plate();route();
+}
+</script>
+</body>
+</html>
