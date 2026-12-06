@@ -35,6 +35,32 @@ button.main{background:var(--ink);color:var(--bg)}
 button.main:hover{opacity:.9}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style data-tg-override>
+/* Telegram version of «Рубежка по русскому».
+   The original turns tables into stacked text on phones (<600px).
+   Here they stay real tables and scroll sideways inside their block.
+   Selectors start with "html body" because the page keeps its own styles inside <body>,
+   after this block, and would win at equal specificity. */
+@media (max-width:600px){
+  html body .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;border:1px solid var(--line);border-radius:10px;margin:8px 0 14px}
+  html body .scroll table{margin:0}
+  html body .stack thead{display:table-header-group}
+  html body .stack tr{display:table-row;padding:0;border:0}
+  html body .stack td{display:table-cell;border-bottom:1px solid var(--line);padding:8px 10px}
+  html body .stack td::before{content:none;display:none}
+  html body th,html body td{padding:8px 10px;font-size:14px;line-height:1.45}
+  html body th{white-space:nowrap}
+  /* wide tables get room and scroll; key/value tables (no header) fit the screen */
+  html body .stack:has(thead){min-width:600px}
+  html body .stack:has(th:nth-child(5)){min-width:960px}
+  html body .stack:not(:has(thead)) td:first-child{width:38%}
+  html body .scroll:has(thead)::before{content:"Таблицу можно листать вбок →";display:block;position:sticky;left:0;padding:6px 10px 0;font-size:12.5px;color:var(--soft)}
+  html body .ex{padding:12px}
+  html body .ex .scroll{background:var(--bg)}
+}
+/* side contents list keeps its own offset in fullscreen mode */
+html.tg-fs nav.toc[data-tg-sticky]{top:70px!important}
+</style>
 </head>
 <body>
 
@@ -104,7 +130,7 @@ th{font-weight:600;background:var(--pale)}
 </style>
 <main>
 <section class="view band" id="v-konspekt"><div class="wrap k">
-<nav class="toc">
+<nav data-tg-sticky class="toc">
 <a href="#k9" data-k>9. Стили речи</a><a href="#k10" data-k>10. Структура текста</a><a href="#k11" data-k>11. Термины</a><a href="#k12" data-k>12. Компрессия, тезисы</a><a href="#k13" data-k>13. Аннотация</a><a href="#k14" data-k>14. Реферат</a><a href="#ktip" data-k>Типы речи</a>
 </nav>
 <div>

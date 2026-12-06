@@ -45,6 +45,12 @@ html = re.sub(r'<html\b', '<html' + attrs, html, count=1, flags=re.I)
 # 3. sticky bars must clear Telegram's buttons in fullscreen mode
 html = re.sub(r'<nav\b(?![^>]*data-tg-sticky)', '<nav data-tg-sticky', html, flags=re.I)
 
+# 4. page-specific fixes for the Telegram version: overrides/<slug>.css, inlined last in <head>
+html = re.sub(r'<style data-tg-override>.*?</style>\n?', '', html, flags=re.S)
+ov = ROOT / 'overrides' / f'{a.slug}.css'
+if ov.exists():
+    html = re.sub(r'</head>', '<style data-tg-override>\n' + ov.read_text(encoding='utf-8') + '</style>\n</head>', html, count=1, flags=re.I)
+
 out = ROOT / a.slug / 'index.html'
 out.parent.mkdir(exist_ok=True)
 out.write_text(html, encoding='utf-8')
